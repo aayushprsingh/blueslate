@@ -1,0 +1,204 @@
+/*==================================================================================================
+Blueslate
+Everything above is FreeCAD 26.3's FreeCAD.qss, unchanged. Everything below is the Blueslate look.
+==================================================================================================*/
+
+/* Application bar: dark in both themes */
+QMenuBar {
+  background-color: @BlueslateAppBarColor;
+  color: @BlueslateAppBarTextColor;
+  padding: 2px 4px;
+}
+QMenuBar::item {
+  background-color: transparent;
+  color: @BlueslateAppBarTextColor;
+  padding: 5px 9px;
+  border-radius: 6px;
+}
+QMenuBar::item:selected, QMenuBar::item:pressed {
+  background-color: @BlueslateAppBarHoverColor;
+  color: @BlueslateAppBarTextColor;
+}
+QMenuBar QToolButton { color: @BlueslateAppBarTextColor; }
+QMenuBar QToolButton:hover { background-color: @BlueslateAppBarHoverColor; }
+
+/* Menus */
+QMenu { border: 1px solid @GeneralBorderColor; padding: 4px; }
+QMenu::item { border-radius: 4px; }
+QMenu::item:selected { background-color: @AccentBackgroundColor; }
+
+/* Toolbars: flat panels, borderless buttons */
+QToolBar, QToolBar:horizontal, QToolBar:vertical, QMenu QToolBar:horizontal {
+  background-color: @PrimaryColor;
+  border: none;
+}
+QToolBar:only-one { background-color: transparent; }
+QToolBar QToolButton:hover { background-color: @GeneralBackgroundHoverColor; border: 1px solid transparent; }
+QToolBar QToolButton:hover:pressed { background-color: @BlueslatePressedColor; border: 1px solid transparent; }
+QToolBar QToolButton:checked { background-color: @AccentBackgroundColor; border: 1px solid transparent; }
+QToolBar QToolButton:checked:hover { background-color: @AccentBackgroundColor; border: 1px solid @AccentColor; }
+
+/* Buttons */
+QPushButton:hover { border: 1px solid @AccentColor; }
+QPushButton:pressed { background-color: @BlueslatePressedColor; }
+QPushButton:default { color: #ffffff; }
+QPushButton:default:hover { background-color: @BlueslatePrimaryHoverColor; color: #ffffff; }
+QPushButton:default:disabled { background-color: @GeneralDisabledBackgroundColor; color: @TextDisabledColor; border: 1px solid @ButtonBorderColor; }
+
+/* Fields */
+QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QAbstractSpinBox { border: 1px solid @ButtonBorderColor; }
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QComboBox:focus, QAbstractSpinBox:focus { border: 1px solid @AccentColor; }
+QAbstractSpinBox QLineEdit, QComboBox QLineEdit { border: none; }
+
+/* Tabs: rounded pills, the current one in soft accent */
+QTabBar::tab:top, QDockWidget QTabBar::tab:top,
+QTabBar::tab:bottom, QDockWidget QTabBar::tab:bottom,
+QTabBar::tab:left, QDockWidget QTabBar::tab:left,
+QTabBar::tab:right, QDockWidget QTabBar::tab:right {
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  margin: 2px;
+  padding: 4px 8px;
+}
+QTabBar::tab:top:!selected:hover, QDockWidget QTabBar::tab:top:!selected:hover,
+QTabBar::tab:bottom:!selected:hover, QDockWidget QTabBar::tab:bottom:!selected:hover,
+QTabBar::tab:left:!selected:hover, QDockWidget QTabBar::tab:left:!selected:hover,
+QTabBar::tab:right:!selected:hover, QDockWidget QTabBar::tab:right:!selected:hover {
+  background-color: @GeneralBackgroundHoverColor;
+  border: 1px solid transparent;
+}
+QTabBar::tab:top:selected, QDockWidget QTabBar::tab:top:selected,
+QTabBar::tab:bottom:selected, QDockWidget QTabBar::tab:bottom:selected,
+QTabBar#mdiAreaTabBar::tab:bottom:selected,
+QTabBar::tab:left:selected, QDockWidget QTabBar::tab:left:selected,
+QTabBar::tab:right:selected, QDockWidget QTabBar::tab:right:selected {
+  background-color: @AccentBackgroundColor;
+  color: @BlueslateAccentInkColor;
+  border: 1px solid transparent;
+  margin: 2px;
+}
+
+/* Dock panels: quiet left-aligned headings */
+QDockWidget::title {
+  background-color: @PrimaryColor;
+  border-bottom: 1px solid @GeneralBorderColor;
+  text-align: left;
+  padding: 6px 8px;
+}
+QHeaderView::section { background-color: @PrimaryColor; color: @BlueslateDimTextColor; }
+
+/* Task panel cards */
+QSint--ActionGroup QFrame[class="header"] { border-top-left-radius: 6px; border-top-right-radius: 6px; }
+QSint--ActionGroup QFrame[class="content"] { border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; }
+QGroupBox { border-radius: 6px; }
+
+/* Scroll bars: thin rounded handles without arrows */
+QScrollBar:horizontal { background-color: transparent; height: 10px; margin: 0px; border: none; }
+QScrollBar:vertical { background-color: transparent; width: 10px; margin: 0px; border: none; }
+QScrollBar::handle:horizontal { background-color: @BlueslateHandleColor; border: none; border-radius: 3px; margin: 2px; min-width: 24px; }
+QScrollBar::handle:vertical { background-color: @BlueslateHandleColor; border: none; border-radius: 3px; margin: 2px; min-height: 24px; }
+QScrollBar::handle:horizontal:hover, QScrollBar::handle:vertical:hover { background-color: @AccentColor; }
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0px; border: none; }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; border: none; }
+
+/* Status bar and tooltips */
+QStatusBar { border-top: 1px solid @GeneralBorderColor; }
+QToolTip, QStatusBar QToolTip {
+  background-color: @BlueslateTooltipColor;
+  color: @BlueslateTooltipTextColor;
+  border: 1px solid @BlueslateTooltipColor;
+  border-radius: 4px;
+  font-weight: normal;
+  padding: 3px 5px;
+}
+
+/* Check boxes stay square-ish so they are not mistaken for radio buttons */
+QCheckBox::indicator, QGroupBox::indicator, QMenu::indicator:non-exclusive,
+QTreeView::indicator, QListView::indicator, QTableView::indicator, QColumnView::indicator { border-radius: 3px; }
+
+/* Toolbar overflow button */
+QToolButton#qt_toolbar_ext_button {
+  border-image: none;
+  background-color: transparent;
+  image: url(qss:@IconsLocationFolderName/arrow-right-lightgray.svg);
+}
+QToolButton#qt_toolbar_ext_button:hover, QToolButton#qt_toolbar_ext_button:on { background-color: @GeneralBackgroundHoverColor; }
+
+/* Ribbon (blueslate_ribbon.py) */
+QToolBar#BlueslateRibbon { background-color: @PrimaryColor; border: none; border-bottom: 1px solid @GeneralBorderColor; padding: 0px; spacing: 0px; }
+#RibbonBody, #RibbonGroups, #RibbonPage { background-color: transparent; }
+#RibbonGroup { background-color: transparent; border: none; border-right: 1px solid @GeneralBorderColor; }
+#RibbonGroupLabel { color: @BlueslateDimTextColor; background-color: transparent; border: none; font-size: 8pt; }
+QToolBar QToolButton#RibbonLarge { padding: 3px 5px; border-radius: 6px; font-size: 8pt; }
+QToolBar QToolButton#RibbonSmall { padding: 3px; border-radius: 6px; }
+QToolBar QToolButton#RibbonLarge[popupMode="1"] { padding-right: 15px; }
+QToolBar QToolButton#RibbonSmall[popupMode="1"] { padding-right: 13px; }
+QToolBar QToolButton#RibbonLarge::menu-indicator { image: none; }
+QToolBar QToolButton#RibbonMore { padding: 4px 16px 4px 8px; color: @BlueslateDimTextColor; border-radius: 6px; }
+QLineEdit#RibbonSearch { padding: 4px 8px; }
+QTabBar#RibbonTabs::tab:top { padding: 5px 11px; margin: 2px 1px; }
+QTabBar#mdiAreaTabBar { qproperty-drawBase: 0; }
+
+/* Trees: connector lines, compact rows */
+QTreeWidget#FeatureTree { border: none; background-color: @PrimaryColor; show-decoration-selected: 0; }
+#FeatureTreePanel { background-color: @PrimaryColor; }
+QTreeView::branch { background-color: transparent; }
+Gui--TreeWidget::branch:has-siblings:!adjoins-item, QTreeWidget#FeatureTree::branch:has-siblings:!adjoins-item { border-image: url(qss:blueslate_images/branch-line-@BlueslateVariant.svg) 0; image: none; }
+Gui--TreeWidget::branch:has-siblings:adjoins-item, QTreeWidget#FeatureTree::branch:has-siblings:adjoins-item { border-image: url(qss:blueslate_images/branch-stub-@BlueslateVariant.svg) 0; image: none; }
+Gui--TreeWidget::branch:!has-children:!has-siblings:adjoins-item, QTreeWidget#FeatureTree::branch:!has-children:!has-siblings:adjoins-item { border-image: url(qss:blueslate_images/branch-corner-@BlueslateVariant.svg) 0; image: none; }
+Gui--TreeWidget::branch:has-children:has-siblings:closed, QTreeWidget#FeatureTree::branch:has-children:has-siblings:closed { border-image: url(qss:blueslate_images/branch-more-closed-@BlueslateVariant.svg) 0; image: none; }
+Gui--TreeWidget::branch:has-children:!has-siblings:closed, QTreeWidget#FeatureTree::branch:has-children:!has-siblings:closed { border-image: url(qss:blueslate_images/branch-end-closed-@BlueslateVariant.svg) 0; image: none; }
+Gui--TreeWidget::branch:has-children:has-siblings:open, QTreeWidget#FeatureTree::branch:has-children:has-siblings:open { border-image: url(qss:blueslate_images/branch-more-open-@BlueslateVariant.svg) 0; image: none; }
+Gui--TreeWidget::branch:has-children:!has-siblings:open, QTreeWidget#FeatureTree::branch:has-children:!has-siblings:open { border-image: url(qss:blueslate_images/branch-end-open-@BlueslateVariant.svg) 0; image: none; }
+
+/* Qt standard icons */
+QDialogButtonBox {
+  dialog-ok-icon: url(qss:blueslate_images/qt-ok-@BlueslateVariant.svg);
+  dialog-cancel-icon: url(qss:blueslate_images/qt-cancel-@BlueslateVariant.svg);
+  dialog-apply-icon: url(qss:blueslate_images/qt-apply-@BlueslateVariant.svg);
+  dialog-close-icon: url(qss:blueslate_images/qt-close-@BlueslateVariant.svg);
+  dialog-discard-icon: url(qss:blueslate_images/qt-discard-@BlueslateVariant.svg);
+  dialog-help-icon: url(qss:blueslate_images/qt-help-@BlueslateVariant.svg);
+  dialog-no-icon: url(qss:blueslate_images/qt-no-@BlueslateVariant.svg);
+  dialog-open-icon: url(qss:blueslate_images/qt-open-@BlueslateVariant.svg);
+  dialog-reset-icon: url(qss:blueslate_images/qt-reset-@BlueslateVariant.svg);
+  dialog-save-icon: url(qss:blueslate_images/qt-save-@BlueslateVariant.svg);
+  dialog-yes-icon: url(qss:blueslate_images/qt-yes-@BlueslateVariant.svg);
+}
+QMessageBox {
+  messagebox-information-icon: url(qss:blueslate_images/qt-information-@BlueslateVariant.svg);
+  messagebox-question-icon: url(qss:blueslate_images/qt-question-@BlueslateVariant.svg);
+  messagebox-warning-icon: url(qss:blueslate_images/qt-warning-@BlueslateVariant.svg);
+  messagebox-critical-icon: url(qss:blueslate_images/qt-critical-@BlueslateVariant.svg);
+}
+QFileDialog, QFileDialog QWidget {
+  backward-icon: url(qss:blueslate_images/qt-back-@BlueslateVariant.svg);
+  forward-icon: url(qss:blueslate_images/qt-forward-@BlueslateVariant.svg);
+  leftarrow-icon: url(qss:blueslate_images/qt-back-@BlueslateVariant.svg);
+  rightarrow-icon: url(qss:blueslate_images/qt-forward-@BlueslateVariant.svg);
+  uparrow-icon: url(qss:blueslate_images/qt-up-@BlueslateVariant.svg);
+  filedialog-parent-directory-icon: url(qss:blueslate_images/qt-up-@BlueslateVariant.svg);
+  filedialog-new-directory-icon: url(qss:blueslate_images/qt-new-folder-@BlueslateVariant.svg);
+  filedialog-listview-icon: url(qss:blueslate_images/qt-list-@BlueslateVariant.svg);
+  filedialog-detailedview-icon: url(qss:blueslate_images/qt-detail-@BlueslateVariant.svg);
+  filedialog-contentsview-icon: url(qss:blueslate_images/qt-list-@BlueslateVariant.svg);
+  filedialog-infoview-icon: url(qss:blueslate_images/qt-detail-@BlueslateVariant.svg);
+  computer-icon: url(qss:blueslate_images/qt-computer-@BlueslateVariant.svg);
+  harddisk-icon: url(qss:blueslate_images/qt-drive-@BlueslateVariant.svg);
+  network-icon: url(qss:blueslate_images/qt-computer-@BlueslateVariant.svg);
+  desktop-icon: url(qss:blueslate_images/qt-desktop-@BlueslateVariant.svg);
+  home-icon: url(qss:blueslate_images/qt-home-@BlueslateVariant.svg);
+  trash-icon: url(qss:blueslate_images/qt-trash-@BlueslateVariant.svg);
+  directory-icon: url(qss:blueslate_images/qt-folder-@BlueslateVariant.svg);
+  directory-open-icon: url(qss:blueslate_images/qt-folder-@BlueslateVariant.svg);
+  directory-closed-icon: url(qss:blueslate_images/qt-folder-@BlueslateVariant.svg);
+  directory-link-icon: url(qss:blueslate_images/qt-folder-@BlueslateVariant.svg);
+  file-icon: url(qss:blueslate_images/qt-file-@BlueslateVariant.svg);
+  file-link-icon: url(qss:blueslate_images/qt-file-@BlueslateVariant.svg);
+}
+QLineEdit {
+  lineedit-clear-button-icon: url(qss:blueslate_images/qt-clear-@BlueslateVariant.svg);
+}
+QListView#RibbonSearchPopup { border: 1px solid @GeneralBorderColor; padding: 3px; }
+QListView#RibbonSearchPopup::item { min-height: 24px; padding: 0px 6px; border-radius: 4px; }

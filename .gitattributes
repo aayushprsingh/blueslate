@@ -1,0 +1,4 @@
+# The build writes LF, and compares byte for byte
+*.qss text eol=lf
+*.svg text eol=lf
+*.py text eol=lf
