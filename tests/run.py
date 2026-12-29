@@ -30,7 +30,7 @@ OUTPUT = TESTS / "output"
 SCREEN = "-screen 0 1400x1100x24"
 TIMEOUT = 240                                  # seconds for one FreeCAD process
 MODULES = ("InitGui.py", "package.xml", "blueslate_ribbon.py", "blueslate_tree.py", "blueslate_zoom.py",
-           "blueslate_panels.py", "Blueslate Dark", "Blueslate Light", "resources")
+           "blueslate_panels.py", "blueslate_shortcuts.py", "Blueslate Dark", "Blueslate Light", "resources")
 
 Scenario = collections.namedtuple("Scenario", "name script layout theme folder phases link move options")
 
@@ -61,6 +61,10 @@ SCENARIOS = [
     scenario("fit_panels", layout="floating-combined"),
     scenario("fit_panels[light]", layout="floating-combined", theme="Blueslate Light"),
     *(scenario(f"one_panel[{x}]", layout=x) for x in LAYOUTS),
+    scenario("shortcut_box", layout="floating-combined", workbench="TechDrawWorkbench"),
+    scenario("shortcut_box[light]", layout="docked-separate", theme="Blueslate Light",
+             workbench="TechDrawWorkbench"),
+    scenario("shortcut_keys", layout="docked-combined"),
     scenario("reversible[floating-combined]", layout="floating-combined", theme=None),
     scenario("reversible[docked-separate]", layout="docked-separate", theme=None),
 ]

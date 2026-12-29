@@ -7,16 +7,6 @@ Size: **S** is hours, **M** is a few days, **L** is longer.
 
 ## Next
 
-### 2. Shortcut box (M)
-
-Reaching the ribbon takes long pointer moves, above all on a touchpad.
-
-- Pressing `Shift+S` opens a small palette of commands at the pointer, like the `S` key in SolidWorks.
-- The commands depend on what is open: sketch, part or assembly. The user can change them.
-- `S` is taken by FreeCAD (symmetric constraint, slider joint, and shortcuts such as `S, B`). `Shift+S` is free.
-- **Done when** it opens and closes with the keyboard alone, never covers its own pointer position, and runs each command once.
-- **Open question:** which 8 to 10 commands belong in each set.
-
 ### 3. Compact mode for narrow windows (M)
 
 Panels keep their width when the window shrinks. In one test, a half-width window left only 192 px for the model.
