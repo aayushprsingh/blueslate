@@ -6,6 +6,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.0.5] - 2026-12-29
+
 ### Added
 
 - Compact mode for windows narrower than 1,100 px: a one-row ribbon and narrower floating panels. Choose Automatic,
