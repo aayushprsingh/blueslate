@@ -7,15 +7,6 @@ Size: **S** is hours, **M** is a few days, **L** is longer.
 
 ## Next
 
-### 1. Theme colours for previews (S)
-
-While a tool such as Pad is open, FreeCAD draws its preview in bright green, which clashes with the theme.
-
-- Use accent blue for added material, coral for removed material, and matching colours for common and dress-up previews.
-- FreeCAD reads these from theme parameters: `PreviewAdditiveColor`, `PreviewSubtractiveColor`, `PreviewCommonColor` and
-  `PreviewDressUpColor`. They go in both YAML files, so no code is needed.
-- **Done when** Pad, Pocket, a boolean and Fillet are easy to tell apart, and errors still stand out, in both themes.
-
 ### 2. Shortcut box (M)
 
 Reaching the ribbon takes long pointer moves, above all on a touchpad.

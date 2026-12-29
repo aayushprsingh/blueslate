@@ -57,6 +57,11 @@ panels leave free.
 
 ![Pad parameters in place of the tree](docs/images/pad-panel.png)
 
+### Previews
+
+While a tool is open, its preview shows what it does: blue adds material, coral removes it, amber keeps what two bodies
+have in common, and purple is a fillet, chamfer or other dress-up. A fillet or chamfer that can't be made turns red.
+
 ### Sketcher
 
 ![Editing a sketch in Blueslate Light](docs/images/sketch.png)
@@ -79,13 +84,15 @@ FreeCAD's icons are recoloured to match, and dialogs and message boxes get new o
 
 - Draft and BIM keep one extra toolbar row, and Spreadsheet keeps its own toolbar.
 - Features can't be reordered by dragging in the feature tree.
+- After changing theme, features in documents that are already open can keep their old preview colours. Reopen the
+  document to update them.
 - In perspective view, Fit All can leave the model slightly off-centre.
 
 ## Customise
 
 You can edit your installed copy. Installing a new version replaces your changes.
 
-- Interface colours: `Blueslate Dark/parameters/Blueslate Dark.yaml` (same for Light).
+- Interface and preview colours: `Blueslate Dark/parameters/Blueslate Dark.yaml` (same for Light).
 - 3D view, sketcher and editor colours: the `.cfg` file in each theme folder. Reapply the theme after editing it.
 - Shapes and spacing: the "Blueslate" section at the end of `Blueslate.qss`.
 
