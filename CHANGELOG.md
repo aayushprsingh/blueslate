@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Shortcut box: `Shift+S` opens common commands for the sketch, assembly or part at the pointer. Switch it off in
+  View > Shortcut Box. In Draft and BIM the key stays FreeCAD's Snap Lock.
+
 ## [0.0.3] - 2026-12-29
 
 ### Added

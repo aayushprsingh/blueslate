@@ -25,7 +25,7 @@ To remove Blueslate, choose another theme, close FreeCAD and delete the folder.
 
 ## Features
 
-The ribbon, feature tree, zoom and panel features can each be switched off in the **View** menu.
+The ribbon, feature tree, shortcut box, zoom and panel features can each be switched off in the **View** menu.
 
 ### Ribbon
 
@@ -37,6 +37,19 @@ Press `Ctrl+K` to search commands.
 - Hide a group in View > Toolbars, as usual. Toolbars moved to another edge stay as normal toolbars.
 - Choose the tabs in Tools > Edit parameters > BaseApp/Preferences/Mod/Blueslate, text value `Tabs`, for example
   `PartDesignWorkbench,SketcherWorkbench,AssemblyWorkbench`.
+
+### Shortcut box
+
+Press `Shift+S` to open common commands at the pointer. They depend on what is open: a sketch, an assembly, or a part.
+
+![Shortcut box in a sketch](docs/images/shortcut-box.png)
+
+- Click a command, press its number, or use the arrow keys and `Enter`. `Escape`, `Shift+S` or a click outside closes it.
+- It doesn't open while you type, including in the length field that FreeCAD shows after a line's first point.
+- In Draft and BIM, `Shift+S` stays FreeCAD's Snap Lock, so the box doesn't open there.
+- Change the key or the commands in Tools > Edit parameters > BaseApp/Preferences/Mod/Blueslate. Add the text values
+  `ShortcutKey`, for example `Ctrl+Shift+Y`, and `ShortcutsPart`, `ShortcutsSketch` or `ShortcutsAssembly`, for example
+  `PartDesign_Pad,PartDesign_Pocket`. Each list can have up to 10 commands.
 
 ### Feature tree
 
