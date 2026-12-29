@@ -6,6 +6,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.0.4] - 2026-12-29
+
 ### Added
 
 - Shortcut box: `Shift+S` opens common commands for the sketch, assembly or part at the pointer. Switch it off in
