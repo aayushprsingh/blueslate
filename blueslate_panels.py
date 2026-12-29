@@ -365,11 +365,18 @@ class Panels(QtCore.QObject):
             self.known[port] = (port.size(), new)
             if not fit_free() or not view or not visible or min(size.width(), size.height()) < 80:
                 continue
+            self.finish()                      # what was in the free area is where the last glide ends
             self.start(*move_view(view, size, old, port.size(), new))
 
     def start(self, camera, pos, size):
         self.glide = [camera, camera.pos, camera.size, pos, size, 0]
         self.moves.start()
+
+    def finish(self):
+        """Put the view where the running glide would take it."""
+        if self.glide:
+            self.glide[5] = 7
+            self.glide_step()
 
     def glide_step(self):
         if not self.glide:

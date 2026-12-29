@@ -6,6 +6,10 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The model could end up off-centre or at another zoom when the window was resized again while the view was still moving.
+
 ## [0.0.4] - 2026-12-29
 
 ### Added

@@ -34,6 +34,23 @@ def check_fit(when, body):
     shot(when.replace(" ", "-"))
 
 
+def check_busy(body):
+    """On a busy computer a resize can settle while the view still glides from the one before."""
+    import blueslate_panels
+    resize_window(1400, 900)
+    wait_still()
+    mw().setGeometry(0, 0, 760, 900)
+    wait_until(lambda: blueslate_panels._panels.glide, "the view to glide")
+    mw().setGeometry(0, 0, 1400, 900)
+    wait_for = QtCore.QElapsedTimer()
+    wait_for.start()
+    while port() not in blueslate_panels._panels.resizing and wait_for.elapsed() < 2000:
+        QtWidgets.QApplication.processEvents()
+    check(blueslate_panels._panels.glide, "The view stopped before the second resize")
+    QtCore.QThread.msleep(300)                 # longer than a resize takes to settle
+    check_fit("after a busy resize", body)
+
+
 def main():
     doc = new_part()
     body = doc.getObject("Body")
@@ -50,6 +67,7 @@ def main():
     check_fit("at 760 px", body)
     resize_window(1400, 900)
     check_fit("restored", body)
+    check_busy(body)
 
     resize_window(700, 1050)
     check(port().height() > port().width(), f"The view is {port().width()}x{port().height()}, not tall")
