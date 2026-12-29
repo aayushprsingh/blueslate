@@ -9,6 +9,7 @@ All notable changes to Blueslate are listed here. The format follows
 ### Added
 
 - `AGENTS.md`, with instructions for coding agents, and this changelog.
+- An add-on icon, and the maintainer and web addresses that FreeCAD's Addon Manager shows.
 
 ### Fixed
 
