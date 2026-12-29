@@ -11,9 +11,10 @@ smooth zoom, and panels that don't cover the model.
 
 ## Install
 
-1. Download `Blueslate.zip` from the Releases page. Don't use "Source code": the folder must be named `Blueslate`.
+1. Download `Blueslate.zip` from the Releases page.
 2. In FreeCAD's Python console, run `App.getUserAppDataDir()` to find your user data folder.
-3. Unzip the `Blueslate` folder into the `Mod` folder there. Create `Mod` if it doesn't exist.
+3. Unzip the `Blueslate` folder into the `Mod` folder there. Create `Mod` if it doesn't exist. The folder can have any
+   name, but keep only one copy of Blueslate in `Mod`: two copies are not supported.
 4. Restart FreeCAD and choose **Blueslate Dark** or **Blueslate Light** in Preferences > General > Theme.
 5. Restart once more to load the icons. Changing theme later also needs a restart for the icons.
 

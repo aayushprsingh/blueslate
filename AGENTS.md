@@ -28,7 +28,6 @@ session and lose work. Prefer small, tested changes.
 5. **Run only under a Blueslate theme.** Each module's `update()` checks the `Theme` preference; keep that pattern.
 6. **Don't change the user's documents** except through an explicit action, inside a transaction so that undo works.
 7. **No new dependencies.** Use what FreeCAD ships. Import Qt from `PySide`, not `PySide6`.
-8. **The folder must be named `Blueslate`** in FreeCAD's `Mod` folder. `InitGui.py` relies on it.
 
 ## Traps already found
 
@@ -46,6 +45,9 @@ session and lose work. Prefer small, tested changes.
 - A tab bar's width depends on the current tab, which is bold. Call `updateGeometry()` when it changes.
 - Setting the `Theme` preference changes only the interface. Apply the theme in Preferences to test 3D view colours.
 - Icons load at start-up, so icon changes need a restart.
+- The add-on's folder can have any name. FreeCAD runs `InitGui.py` with `exec`, so it finds the folder through an
+  imported module. FreeCAD resolves symbolic links before that import, which still gives a valid icon folder.
+- FreeCAD doesn't add the external icon folder to Qt's `icons:` search path. It looks the files up itself.
 
 FreeCAD's source is the reference for its behaviour. Check tag `26.3` rather than relying on memory.
 

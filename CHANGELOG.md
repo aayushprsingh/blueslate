@@ -4,6 +4,12 @@ All notable changes to Blueslate are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0, any version may change behaviour.
 
+## [Unreleased]
+
+### Fixed
+
+- Icons now load when the add-on's folder has a name other than `Blueslate`.
+
 ## [0.0.3] - 2026-12-29
 
 ### Added
