@@ -7,12 +7,6 @@ Size: **S** is hours, **M** is a few days, **L** is longer.
 
 ## Later
 
-### 6. Navigation cube in the theme's style (S)
-
-The cube only takes its base colour from the theme.
-
-- FreeCAD also has settings for its text colour, highlight, border, font, size and opacity. Set them in both themes.
-
 ### 7. Hand-drawn icons for the most used tools (L)
 
 The icons are recoloured, so they keep FreeCAD's shapes.
