@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Clicking, scrolling or turning the view just after a second document opened or closed, or after a resize, could leave
+  the model displaced and at another zoom.
+
 ## [0.0.6] - 2026-12-29
 
 ### Added

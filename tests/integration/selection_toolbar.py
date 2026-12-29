@@ -8,7 +8,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
-from checks import Runs, bar, bar_commands, drawn_point, pick  # noqa: E402
+from checks import Runs, bar, bar_commands, drawn_point, pick, spin  # noqa: E402
 
 V = App.Vector
 FACE, EDGE = V(-12, -10, 10), V(0, -15, 10)
@@ -43,20 +43,6 @@ def would_offer(when):
     """The selection is one that the toolbar has commands for, or the check before says nothing."""
     import blueslate_selection
     check(blueslate_selection.Picked().commands(), f"There is nothing to offer {when}")
-
-
-def spin(button=Qt.MiddleButton):
-    """Turn the view as the Gesture style does, by a drag. Return whether the camera moved."""
-    before, start = view().getCamera(), port().rect().center() + QtCore.QPoint(150, 150)
-    QTest.mousePress(port(), button, Qt.NoModifier, start)
-    for i in range(1, 8):
-        to = start + QtCore.QPoint(8 * i, 5 * i)
-        event = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(to), QtCore.QPointF(port().mapToGlobal(to)),
-                                  Qt.NoButton, button, Qt.NoModifier)
-        QtWidgets.QApplication.sendEvent(port(), event)
-    moved = view().getCamera() != before
-    QTest.mouseRelease(port(), button, Qt.NoModifier, start + QtCore.QPoint(56, 35))
-    return moved
 
 
 def reset_view():

@@ -326,8 +326,8 @@ class Panels(QtCore.QObject):
         if kind == QtCore.QEvent.Resize and port in self.known:
             self.resizing.add(port)
             self.settle.start()
-        elif kind in (QtCore.QEvent.Wheel, QtCore.QEvent.MouseButtonPress) and self.glide:
-            self.glide = None                  # the user takes over
+        elif kind in (QtCore.QEvent.Wheel, QtCore.QEvent.MouseButtonPress):
+            self.catch_up()                    # the user takes over, from where the view should be
         return False
 
     @staticmethod
@@ -356,6 +356,13 @@ class Panels(QtCore.QObject):
         """A panel is about to change its width: keep the model in the free area, as for a resize."""
         self.resizing.update(self.known)
         self.settle.start()
+
+    def catch_up(self):
+        """Do at once what is left of a move. Stopping halfway would leave the model out of place."""
+        if self.settle.isActive():
+            self.settle.stop()
+            self.resized()
+        self.finish()
 
     def resized(self):
         ports, self.resizing = self.resizing, set()
