@@ -30,7 +30,8 @@ OUTPUT = TESTS / "output"
 SCREEN = "-screen 0 1400x1100x24"
 TIMEOUT = 240                                  # seconds for one FreeCAD process
 MODULES = ("InitGui.py", "package.xml", "blueslate_ribbon.py", "blueslate_tree.py", "blueslate_zoom.py",
-           "blueslate_panels.py", "blueslate_shortcuts.py", "Blueslate Dark", "Blueslate Light", "resources")
+           "blueslate_panels.py", "blueslate_shortcuts.py", "blueslate_compact.py", "Blueslate Dark",
+           "Blueslate Light", "resources")
 
 Scenario = collections.namedtuple("Scenario", "name script layout theme folder phases link move options")
 
@@ -65,6 +66,11 @@ SCENARIOS = [
     scenario("shortcut_box[light]", layout="docked-separate", theme="Blueslate Light",
              workbench="TechDrawWorkbench"),
     scenario("shortcut_keys", layout="docked-combined"),
+    scenario("compact", layout="floating-combined", width=568),
+    scenario("compact[light]", layout="floating-separate", theme="Blueslate Light", width=568),
+    scenario("compact_sides", layout="floating-combined", right="Tasks,", width=400),
+    scenario("compact_ribbon", layout="docked-combined"),
+    scenario("compact_restart", layout="floating-combined", phases=4, width=568),
     scenario("reversible[floating-combined]", layout="floating-combined", theme=None),
     scenario("reversible[docked-separate]", layout="docked-separate", theme=None),
 ]
@@ -114,10 +120,11 @@ def write_profile(profile, case):
         put(root, prefs + "DockWindows/TreeView", "Enabled", not combined)
         put(root, prefs + "DockWindows/PropertyView", "Enabled", not combined)
         names = ("Model,Tasks," if combined else "Tree view,Property view,Tasks,") if where == "floating" else ""
-        for side, widgets in (("OverlayLeft", names), ("OverlayRight", "")):
+        right = case.options.get("right", "")
+        for side, widgets in (("OverlayLeft", names.replace(right, "") if right else names), ("OverlayRight", right)):
             path = "BaseApp/MainWindow/DockWindows/" + side
             put(root, path, "Widgets", widgets)
-            put(root, path, "Width", 320)
+            put(root, path, "Width", case.options.get("width", 320))
             put(root, path, "Sizes", ",".join(["300"] * widgets.count(",")))
     ET.ElementTree(top).write(profile / "user.cfg", encoding="UTF-8", xml_declaration=True)
 

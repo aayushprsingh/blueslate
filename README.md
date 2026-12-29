@@ -25,7 +25,8 @@ To remove Blueslate, choose another theme, close FreeCAD and delete the folder.
 
 ## Features
 
-The ribbon, feature tree, shortcut box, zoom and panel features can each be switched off in the **View** menu.
+The ribbon, feature tree, shortcut box, compact mode, zoom and panel features can each be switched off in the **View**
+menu.
 
 ### Ribbon
 
@@ -74,6 +75,18 @@ panels leave free.
 
 While a tool is open, its preview shows what it does: blue adds material, coral removes it, amber keeps what two bodies
 have in common, and purple is a fillet, chamfer or other dress-up. A fillet or chamfer that can't be made turns red.
+
+### Compact mode
+
+In a window narrower than 1,100 px, the ribbon becomes one row of small icons, and panels that float at the left and
+right get narrower, so that more room is left for the model. Your own widths come back when the window grows.
+
+![Compact mode in a 760 px window](docs/images/compact.png)
+
+- Choose Automatic, Always or Never in View > Compact Mode.
+- Floating side panels take 45% of the view's width at most, shared if there are panels at both sides, but each keeps at
+  least 210 px. Docked panels don't change.
+- If you drag a panel's edge in compact mode, that width stays until compact mode ends.
 
 ### Sketcher
 

@@ -16,6 +16,7 @@ LAST = ("View", "Individual Views", "Structure", "Macro")
 DEFAULT_TABS = ("PartDesignWorkbench,SketcherWorkbench,PartWorkbench,AssemblyWorkbench,DraftWorkbench,"
                 "TechDrawWorkbench,BIMWorkbench,CAMWorkbench")
 ROW = 64                                       # height of a group's buttons
+COMPACT_ROW = 30                               # the same in compact mode, which has one row of small icons
 UNLIMITED = 16777215
 
 
@@ -71,18 +72,20 @@ class CommandButton(QtWidgets.QToolButton):
 
 
 class Group(QtWidgets.QFrame):
-    """One toolbar as a labelled group that can shrink in four steps."""
+    """One toolbar as a labelled group that can shrink in steps."""
 
     LEVELS = (6, 3, 0, None)                   # number of large buttons; None is a single drop-down
+    COMPACT = (0, None)
 
-    def __init__(self, title, entries, parent):
+    def __init__(self, title, entries, parent, compact=False):
         super().__init__(parent)
         self.setObjectName("RibbonGroup")
+        self.compact, self.levels = compact, self.COMPACT if compact else self.LEVELS
         self.title, self.entries, self.level = title, entries, -1
         box = QtWidgets.QVBoxLayout(self)
         box.setContentsMargins(6, 2, 6, 2)
         box.setSpacing(0)
-        self.pages = [self.page(n) for n in self.LEVELS]
+        self.pages = [self.page(n) for n in self.levels]
         for p in self.pages:
             box.addWidget(p)
             p.hide()
@@ -91,25 +94,31 @@ class Group(QtWidgets.QFrame):
         self.label.setAlignment(Qt.AlignCenter)
         self.label.setToolTip(title)
         self.label.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Fixed)
+        self.label.setVisible(not compact)
         box.addWidget(self.label)
 
     def page(self, count):
         w = QtWidgets.QWidget(self)
         w.setObjectName("RibbonPage")
-        w.setFixedHeight(ROW)
+        w.setFixedHeight(COMPACT_ROW if self.compact else ROW)
         row = QtWidgets.QHBoxLayout(w)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(1)
         if count is None:
             b = QtWidgets.QToolButton(w)
-            b.setObjectName("RibbonLarge")
             b.setAutoRaise(True)
-            b.setFixedHeight(ROW)
-            b.setIconSize(QtCore.QSize(28, 28))
-            b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
             b.setPopupMode(QtWidgets.QToolButton.InstantPopup)
             b.setIcon(self.entries[0][0].icon())
-            b.setText(two_lines(self.title))
+            if self.compact:
+                b.setObjectName("RibbonSmall")
+                b.setIconSize(QtCore.QSize(20, 20))
+                b.setToolTip(self.title)
+            else:
+                b.setObjectName("RibbonLarge")
+                b.setFixedHeight(ROW)
+                b.setIconSize(QtCore.QSize(28, 28))
+                b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+                b.setText(two_lines(self.title))
             menu = QtWidgets.QMenu(b)
             for action, sub in self.entries:
                 if sub:
@@ -130,7 +139,7 @@ class Group(QtWidgets.QFrame):
             grid = QtWidgets.QGridLayout()
             grid.setContentsMargins(0, 2, 0, 2)
             grid.setSpacing(1)
-            half = (len(rest) + 1) // 2
+            half = len(rest) if self.compact else (len(rest) + 1) // 2
             for i, (action, menu) in enumerate(rest):
                 grid.addWidget(CommandButton(action, menu, False, w), i // half, i % half)
             row.addLayout(grid)
@@ -141,7 +150,7 @@ class Group(QtWidgets.QFrame):
         for c in page.findChildren(QtWidgets.QWidget):
             c.ensurePolished()
         page.layout().invalidate()
-        return max(page.sizeHint().width(), 56) + 13
+        return max(page.sizeHint().width(), 0 if self.compact else 56) + 13
 
     def set_level(self, level):
         if level != self.level:
@@ -153,7 +162,7 @@ class Group(QtWidgets.QFrame):
 
     def elide(self):
         # a drop-down already shows the name on its button
-        text = "" if self.LEVELS[self.level] is None else self.title
+        text = "" if self.levels[self.level] is None else self.title
         room = self.width() - 14
         self.label.ensurePolished()
         self.label.setText(self.label.fontMetrics().elidedText(text, Qt.ElideRight, room))
@@ -170,7 +179,6 @@ class Groups(QtWidgets.QWidget):
         self.row.setSpacing(0)
         self.groups, self.widths = [], []
         self.setMinimumWidth(100)
-        self.setFixedHeight(ROW + 24)
         self.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Fixed)
 
     def fill(self, specs):
@@ -179,22 +187,27 @@ class Groups(QtWidgets.QWidget):
             if item.widget():
                 item.widget().hide()
                 item.widget().deleteLater()
-        self.groups = [Group(t, e, self) for t, e in specs]
+        self.setFixedHeight(COMPACT_ROW + 4 if _compact else ROW + 24)
+        self.groups = [Group(t, e, self, _compact) for t, e in specs]
         for g in self.groups:
             self.row.addWidget(g)
         self.row.addStretch(1)
-        self.widths = [[g.width_at(i) for i in range(len(Group.LEVELS))] for g in self.groups]
+        self.widths = [[g.width_at(i) for i in range(len(g.levels))] for g in self.groups]
         self.fit()
 
     def fit(self):
         levels = [0] * len(self.groups)
         total = lambda: sum(w[l] for w, l in zip(self.widths, levels))
-        for level in range(1, len(Group.LEVELS)):
+        for level in range(1, max(map(len, self.widths), default=0)):
             for i in reversed(range(len(levels))):
                 if total() <= self.width():
                     break
                 if self.widths[i][level] < self.widths[i][levels[i]]:
                     levels[i] = level
+        if _compact:                           # a wide group in a drop-down can leave room for others
+            for i, widths in enumerate(self.widths):
+                if total() - widths[levels[i]] + widths[0] <= self.width():
+                    levels[i] = 0
         for g, l in zip(self.groups, levels):
             g.set_level(l)
 
@@ -509,6 +522,16 @@ class MenuEntry:
 
 
 _ribbon = None
+_compact = False
+
+
+def set_compact(on):
+    """One row of small icons, without the names of the groups. blueslate_compact.py decides when."""
+    global _compact
+    if on != _compact:
+        _compact = on
+        if _ribbon:
+            _ribbon.refresh()
 
 
 def update():

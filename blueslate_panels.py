@@ -352,6 +352,11 @@ class Panels(QtCore.QObject):
         if free != port.rect():
             self.start(*move_view(view, port.size(), port.rect(), port.size(), free))
 
+    def hold(self):
+        """A panel is about to change its width: keep the model in the free area, as for a resize."""
+        self.resizing.update(self.known)
+        self.settle.start()
+
     def resized(self):
         ports, self.resizing = self.resizing, set()
         for port in ports:
@@ -365,11 +370,18 @@ class Panels(QtCore.QObject):
             self.known[port] = (port.size(), new)
             if not fit_free() or not view or not visible or min(size.width(), size.height()) < 80:
                 continue
+            self.finish()                      # what was in the free area is where the last glide ends
             self.start(*move_view(view, size, old, port.size(), new))
 
     def start(self, camera, pos, size):
         self.glide = [camera, camera.pos, camera.size, pos, size, 0]
         self.moves.start()
+
+    def finish(self):
+        """Put the view where the running glide would take it."""
+        if self.glide:
+            self.glide[5] = 7
+            self.glide_step()
 
     def glide_step(self):
         if not self.glide:

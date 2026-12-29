@@ -5,16 +5,6 @@ comes before this list.
 
 Size: **S** is hours, **M** is a few days, **L** is longer.
 
-## Next
-
-### 3. Compact mode for narrow windows (M)
-
-Panels keep their width when the window shrinks. In one test, a half-width window left only 192 px for the model.
-
-- Below about 1,100 px, show the ribbon as one row of icons and narrow the floating panels.
-- Restore the user's own sizes when the window grows again.
-- **Done when** a 760 px window leaves at least half its width to the model, and going back changes nothing.
-
 ## Later
 
 ### 4. Selection toolbar (M)
