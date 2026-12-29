@@ -6,15 +6,13 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
-### Fixed
-
-- Icons now load when the add-on's folder has a name other than `Blueslate`.
-
-## [0.0.3] - 2026-12-29
-
 ### Added
 
 - `AGENTS.md`, with instructions for coding agents, and this changelog.
+
+### Fixed
+
+- Icons now load when the add-on's folder has a name other than `Blueslate`.
 
 ## [0.0.2] - 2026-12-29
 
