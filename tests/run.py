@@ -56,6 +56,8 @@ SCENARIOS = [
     scenario("zoom_amount", layout="docked-combined"),
     scenario("zoom_drift", layout="docked-combined"),
     scenario("zoom_safety", layout="docked-combined"),
+    scenario("preview_colours", layout="docked-combined"),
+    scenario("preview_colours[light]", layout="docked-combined", theme="Blueslate Light"),
     scenario("fit_panels", layout="floating-combined"),
     scenario("fit_panels[light]", layout="floating-combined", theme="Blueslate Light"),
     *(scenario(f"one_panel[{x}]", layout=x) for x in LAYOUTS),

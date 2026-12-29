@@ -54,6 +54,8 @@ the build. Everything else is maintained by hand. Commit a change in `tools/` to
 - Toolbars with custom widgets, such as Draft's tray, can't be mirrored in the ribbon and must stay visible.
 - A tab bar's width depends on the current tab, which is bold. Call `updateGeometry()` when it changes.
 - Setting the `Theme` preference changes only the interface. Apply the theme in Preferences to test 3D view colours.
+- A Part Design feature takes its preview colour from the theme when it is made or loaded. Changing the theme doesn't
+  update it, so test preview colours on a new or reopened document.
 - Icons load at start-up, so icon changes need a restart.
 - The add-on's folder can have any name. FreeCAD runs `InitGui.py` with `exec`, so it finds the folder through an
   imported module. FreeCAD resolves symbolic links before that import, which still gives a valid icon folder.

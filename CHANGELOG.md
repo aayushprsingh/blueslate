@@ -11,6 +11,11 @@ All notable changes to Blueslate are listed here. The format follows
 - `AGENTS.md`, with instructions for coding agents, and this changelog.
 - An add-on icon, and the maintainer and web addresses that FreeCAD's Addon Manager shows.
 
+### Changed
+
+- The preview of an open tool uses the theme's colours instead of FreeCAD's bright ones: blue adds material, coral
+  removes it, amber keeps what two bodies have in common, and purple is for fillets, chamfers and other dress-ups.
+
 ### Fixed
 
 - Icons now load when the add-on's folder has a name other than `Blueslate`.
