@@ -1,54 +1,99 @@
-# Blueslate: dark and light themes for FreeCAD 26.3
+# Blueslate
+
+A modern interface for FreeCAD 26.3: dark and light themes, matching icons, a ribbon, a feature tree in build order,
+smooth zoom, and panels that don't cover the model.
+
+![Blueslate Dark](docs/images/dark.png)
+
+![Blueslate Light](docs/images/light.png)
+
+> Early release (0.0.1), tested on Linux only. Try it on copies of important files first.
 
 ## Install
-1. In FreeCAD's Python console run `App.getUserAppDataDir()` to find your user data folder.
-2. Copy the `Blueslate` folder into its `Mod` folder (create `Mod` if it is missing).
-3. Restart FreeCAD, then pick **Blueslate Dark** or **Blueslate Light** in Preferences > General > Theme.
-4. Restart once more to load the matching icons. Changing theme later also needs a restart for the icons.
 
-To remove it, choose another theme first, then delete the folder.
+1. Download `Blueslate.zip` from the Releases page. Don't use "Source code": the folder must be named `Blueslate`.
+2. In FreeCAD's Python console, run `App.getUserAppDataDir()` to find your user data folder.
+3. Unzip the `Blueslate` folder into the `Mod` folder there. Create `Mod` if it doesn't exist.
+4. Restart FreeCAD and choose **Blueslate Dark** or **Blueslate Light** in Preferences > General > Theme.
+5. Restart once more to load the icons. Changing theme later also needs a restart for the icons.
 
-## Edit
-- Interface colours: `Blueslate Dark/parameters/Blueslate Dark.yaml` (same for Light).
-- 3D view, sketcher and editor colours: the `.cfg` file. Reapply the theme after editing it.
-- Shapes and spacing: the "Blueslate" section at the end of `Blueslate.qss`.
+Applying the theme overwrites your 3D view, sketcher and editor colours. To keep them, use **Save as New** under
+Preference Packs first.
 
-## Ribbon
-With a Blueslate theme active, a ribbon replaces the toolbars along the top edge. Tabs switch workbench, groups
-mirror the workbench's own toolbars, and Ctrl+K searches commands.
-- Switch it off or on: View > Ribbon.
-- Hide a group: View > Toolbars, as usual. Toolbars moved to another edge stay as normal toolbars.
-- Choose the tabs: Tools > Edit parameters > BaseApp/Preferences/Mod/Blueslate, text value `Tabs`, for example
+To remove Blueslate, choose another theme, close FreeCAD and delete the folder.
+
+## Features
+
+The ribbon, feature tree, zoom and panel features can each be switched off in the **View** menu.
+
+### Ribbon
+
+Tabs switch workbench, and groups mirror the workbench's own toolbars, shrinking as the window gets narrower.
+Press `Ctrl+K` to search commands.
+
+![Command search](docs/images/command-search.png)
+
+- Hide a group in View > Toolbars, as usual. Toolbars moved to another edge stay as normal toolbars.
+- Choose the tabs in Tools > Edit parameters > BaseApp/Preferences/Mod/Blueslate, text value `Tabs`, for example
   `PartDesignWorkbench,SketcherWorkbench,AssemblyWorkbench`.
 
-## Feature tree
-The Model panel shows features in build order, with each sketch inside the feature that uses it.
-- Drag the blue bar to roll a body back or forward, or right-click a feature.
-- `(-)` marks a sketch that is not fully constrained. Double-click edits, F2 renames, the eye shows or hides.
-- FreeCAD's own tree: the button beside the filter, or View > Feature Tree.
+### Feature tree
 
-## Zoom
+Features appear in build order, with each sketch inside the feature that uses it. Drag the blue bar to roll a body back
+or forward.
+
+![Feature tree with the rollback bar](docs/images/feature-tree.png)
+
+- `(-)` marks a sketch that is not fully constrained.
+- Double-click edits, `F2` renames, and the eye shows or hides.
+- For FreeCAD's own tree, use the button beside the filter or View > Feature Tree.
+
+### Panels
+
+A tool's Tasks panel replaces the tree while it is open, and properties are a tab of the tree. This applies to panels
+that share a side of the window. Fit All, Fit Selection and window resizing keep the model in the area that floating
+panels leave free.
+
+![Pad parameters in place of the tree](docs/images/pad-panel.png)
+
+### Sketcher
+
+![Editing a sketch in Blueslate Light](docs/images/sketch.png)
+
+### Zoom
+
 Scrolling zooms smoothly, and zooming out drifts towards the view centre. Adjust or switch off both in
-View > Zoom Settings. The size of each step is still FreeCAD's own: Preferences > Display > Navigation > Zoom step.
+View > Zoom Settings. The size of each step is FreeCAD's own: Preferences > Display > Navigation > Zoom step.
 
-## Panels
-- One Panel at a Time: a tool's Tasks panel replaces the tree while it is open, and properties are a tab of the tree.
-  It applies to panels that share a side of the window.
-- Fit Beside Panels: Fit All, Fit Selection and window resizing keep the model in the area that overlay panels leave free.
-Both can be switched off in the View menu.
+### Icons
 
-## Icons
-The icon set follows the theme: `InitGui.py` points FreeCAD's external icon folder setting at the active
-Blueslate theme and restores your previous setting when you choose another theme.
-Qt's standard icons (dialog buttons, message boxes, Qt's file dialog toolbar) come from `blueslate_images`, set in
-`Blueslate.qss`. Folder and file icons, and the desktop's own file dialog, are left to the desktop.
-To keep FreeCAD's icons, delete the `icons` folder inside each theme folder.
+FreeCAD's icons are recoloured to match, and dialogs and message boxes get new ones.
 
-If you delete this add-on while its theme is active, FreeCAD falls back to its own icons.
+![Dialog and message box icons](docs/images/dialog-icons.png)
 
-## Credits
-- The Qt standard icons are original drawings.
-- The other icons are recoloured copies of FreeCAD's own. Author and licence details remain in each SVG's metadata.
-- `Blueslate.qss` extends FreeCAD's `FreeCAD.qss` (LGPL-2.1-or-later, see `LICENSE`).
-- Palette values come from SolidCraft's built-in themes (MIT, see `LICENSE-MIT-palette`).
-- Not affiliated with or endorsed by SolidCraft. None of its icons, logo or fonts are included.
+- To keep FreeCAD's icons, delete the `icons` folder inside each theme folder.
+- Folder and file icons, and the desktop's own file dialog, are left to the desktop.
+
+## Known limitations
+
+- Draft and BIM keep one extra toolbar row, and Spreadsheet keeps its own toolbar.
+- Features can't be reordered by dragging in the feature tree.
+- In perspective view, Fit All can leave the model slightly off-centre.
+
+## Customise
+
+- Interface colours: `Blueslate Dark/parameters/Blueslate Dark.yaml` (same for Light).
+- 3D view, sketcher and editor colours: the `.cfg` file in each theme folder. Reapply the theme after editing it.
+- Shapes and spacing: the "Blueslate" section at the end of `Blueslate.qss`.
+
+## Credits and licence
+
+LGPL-2.1-or-later, see `LICENSE`.
+
+- `Blueslate.qss` extends FreeCAD's `FreeCAD.qss`.
+- The recoloured icons are FreeCAD's own. Author and licence details remain in each SVG's metadata. The dialog and
+  message box icons are original drawings.
+- Palette values come from SolidCraft's built-in themes (MIT, see `LICENSE-MIT-palette`). None of its icons, logo or
+  fonts are included.
+
+Blueslate is not affiliated with or endorsed by FreeCAD, SolidCraft, SolidWorks or Fusion.
