@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The navigation cube has the theme's colours, and its text is easier to read. Apply the theme again in Preferences to
+  get this. Your own cube colours and opacity come back when you choose a FreeCAD theme.
+
 ## [0.0.8] - 2026-12-29
 
 ### Added

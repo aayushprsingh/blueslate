@@ -109,6 +109,11 @@ panels leave free.
 While a tool is open, its preview shows what it does: blue adds material, coral removes it, amber keeps what two bodies
 have in common, and purple is a fillet, chamfer or other dress-up. A fillet or chamfer that can't be made turns red.
 
+### Navigation cube
+
+The cube has the theme's colours. It is less transparent than FreeCAD's, so that its text stays readable. Your own
+colours and opacity come back when you choose a FreeCAD theme. Its size, font and corner are never changed.
+
 ### Compact mode
 
 In a window narrower than 1,100 px, the ribbon becomes one row of small icons, and panels that float at the left and
@@ -151,7 +156,8 @@ FreeCAD's icons are recoloured to match, and dialogs and message boxes get new o
 You can edit your installed copy. Installing a new version replaces your changes.
 
 - Interface and preview colours: `Blueslate Dark/parameters/Blueslate Dark.yaml` (same for Light).
-- 3D view, sketcher and editor colours: the `.cfg` file in each theme folder. Reapply the theme after editing it.
+- 3D view, navigation cube, sketcher and editor colours: the `.cfg` file in each theme folder. Reapply the theme after
+  editing it.
 - Shapes and spacing: the "Blueslate" section at the end of `Blueslate.qss`.
 
 To contribute a change to the stylesheet or the icons, edit `tools/` instead: `Blueslate.qss` and `icons/` are generated.

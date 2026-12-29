@@ -17,8 +17,9 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 | `blueslate_shortcuts.py` | Shortcut box: its key, its command sets and the palette |
 | `blueslate_selection.py` | Selection toolbar: which commands suit a selection, and when it opens and closes |
 | `blueslate_compact.py` | Compact mode: when it is on, and the width of floating panels |
+| `blueslate_cube.py` | Gives the user's own navigation cube back under a stock theme |
 | `blueslate_panels.py` | One panel at a time, fitting the model beside floating panels |
-| `Blueslate Dark/`, `Blueslate Light/` | One theme each: `.cfg` (preferences), `parameters/*.yaml` (interface colours), `Blueslate.qss`, `icons/`, `blueslate_images/` |
+| `Blueslate Dark/`, `Blueslate Light/` | One theme each: `.cfg` (preferences), `parameters/*.yaml` (interface colours), `Blueslate.qss`, `icons/`, `blueslate_images/`, `pre.FCMacro` (runs before the theme is applied) |
 | `resources/` | The add-on's own icon, named in `package.xml` |
 | `docs/images/` | Screenshots used by the README |
 | `tools/` | `build.py` and `icons.py` generate files, `overrides.qss` is Blueslate's part of the stylesheet, `fetch_freecad.py` gets FreeCAD's sources, `release_notes.py` checks a release |
@@ -79,6 +80,9 @@ the build. Everything else is maintained by hand. Commit a change in `tools/` to
 - Setting the `Theme` preference changes only the interface. Apply the theme in Preferences to test 3D view colours.
 - A Part Design feature takes its preview colour from the theme when it is made or loaded. Changing the theme doesn't
   update it, so test preview colours on a new or reopened document.
+- What a `.cfg` sets stays under a theme that doesn't set it. FreeCAD runs the theme's `pre.FCMacro` just before it
+  applies the `.cfg`, which is the time to save the user's values. An error there stops the theme.
+- `Get...` of a parameter needs a default and can't tell whether it is set. Ask with two defaults and compare.
 - Icons load at start-up, so icon changes need a restart.
 - The add-on's folder can have any name. FreeCAD runs `InitGui.py` with `exec`, so it finds the folder through an
   imported module. FreeCAD resolves symbolic links before that import, which still gives a valid icon folder.

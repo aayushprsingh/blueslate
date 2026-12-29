@@ -18,6 +18,7 @@ def _blueslate_setup():
     import blueslate_panels
     import blueslate_shortcuts
     import blueslate_compact
+    import blueslate_cube
     import blueslate_selection
 
     prefs = "User parameter:BaseApp/Preferences/"
@@ -69,6 +70,7 @@ def _blueslate_setup():
                 QtCore.QTimer.singleShot(200, blueslate_shortcuts.update)
                 QtCore.QTimer.singleShot(300, blueslate_compact.update)
                 QtCore.QTimer.singleShot(200, blueslate_selection.update)
+                QtCore.QTimer.singleShot(200, blueslate_cube.update)
 
     observer = ThemeObserver()
     window.Attach(observer)
@@ -82,6 +84,7 @@ def _blueslate_setup():
     blueslate_panels.register()
     blueslate_shortcuts.register()
     blueslate_compact.register()
+    blueslate_cube.register()
     blueslate_selection.register()
 
 
