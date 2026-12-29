@@ -1,0 +1,42 @@
+name: Integration tests
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: FreeCAD 26.3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install a virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri
+      - uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
+        with:
+          environment-name: freecad
+          create-args: >-
+            freecad=26.3
+            python=3.12
+          condarc: |
+            channels:
+              - conda-forge
+          cache-environment: true
+      - name: Run the scenarios
+        shell: bash -el {0}
+        run: python3 tests/run.py integration --freecad "$(command -v freecad)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: test-output
+          path: tests/output/
+          if-no-files-found: ignore

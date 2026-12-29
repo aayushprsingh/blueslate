@@ -1,0 +1,86 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: input
+    id: blueslate
+    attributes:
+      label: Blueslate version
+      description: In package.xml, in the add-on's folder.
+    validations:
+      required: true
+  - type: textarea
+    id: freecad
+    attributes:
+      label: FreeCAD version
+      description: Help > About FreeCAD > Copy to clipboard.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+    validations:
+      required: true
+  - type: dropdown
+    id: pointer
+    attributes:
+      label: Mouse or touchpad
+      options: [Mouse, Touchpad, Both, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: panels
+    attributes:
+      label: Tree and properties
+      options:
+        - Combined Model panel
+        - Separate Tree View and Property View
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: docking
+    attributes:
+      label: Panel position
+      options:
+        - Docked beside the 3D view
+        - Floating over the 3D view
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Drag an image here.
+  - type: dropdown
+    id: stock
+    attributes:
+      label: Does it also happen with a stock theme?
+      description: Choose a FreeCAD theme in Preferences > General > Theme, restart and try again.
+      options: ["No", "Yes", "Not tried"]
+    validations:
+      required: true
