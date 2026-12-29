@@ -6,6 +6,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.0.7] - 2026-12-29
+
 ### Fixed
 
 - Clicking, scrolling or turning the view just after a second document opened or closed, or after a resize, could leave
