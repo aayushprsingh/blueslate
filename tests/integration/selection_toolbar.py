@@ -193,6 +193,7 @@ def check_many():
     check(on - off < 0.1, f"Selecting 500 edges takes {on:.2f} s, and {off:.2f} s without the toolbar")
     App.closeDocument(doc.Name)
     wait(400)
+    reset_view()                               # the other view gets its size back, and the camera moves with it
 
 
 def check_switches(doc):
