@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  check:
+    name: Versions and static tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag, package.xml and CHANGELOG.md agree
+        env:
+          TAG: ${{ github.ref_name }}
+        run: python3 tools/release_notes.py "$TAG" > /dev/null
+      - run: python3 tests/run.py static
+
+  draft:
+    name: Draft release
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build Blueslate.zip
+        run: git archive --prefix=Blueslate/ -o Blueslate.zip "$GITHUB_SHA"
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 tools/release_notes.py "$TAG" > "$RUNNER_TEMP/notes.md"
+          version=${TAG#v}
+          flags=(--draft --verify-tag)
+          if [[ $version == 0.* ]]; then flags+=(--prerelease); fi
+          gh release create "$TAG" Blueslate.zip "${flags[@]}" --title "Blueslate $version" \
+            --notes-file "$RUNNER_TEMP/notes.md"

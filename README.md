@@ -11,9 +11,10 @@ smooth zoom, and panels that don't cover the model.
 
 ## Install
 
-1. Download `Blueslate.zip` from the Releases page. Don't use "Source code": the folder must be named `Blueslate`.
+1. Download `Blueslate.zip` from the Releases page.
 2. In FreeCAD's Python console, run `App.getUserAppDataDir()` to find your user data folder.
-3. Unzip the `Blueslate` folder into the `Mod` folder there. Create `Mod` if it doesn't exist.
+3. Unzip the `Blueslate` folder into the `Mod` folder there. Create `Mod` if it doesn't exist. The folder can have any
+   name, but keep only one copy of Blueslate in `Mod`: two copies are not supported.
 4. Restart FreeCAD and choose **Blueslate Dark** or **Blueslate Light** in Preferences > General > Theme.
 5. Restart once more to load the icons. Changing theme later also needs a restart for the icons.
 
@@ -71,7 +72,7 @@ FreeCAD's icons are recoloured to match, and dialogs and message boxes get new o
 
 ![Dialog and message box icons](docs/images/dialog-icons.png)
 
-- To keep FreeCAD's icons, delete the `icons` folder inside each theme folder.
+- To keep FreeCAD's icons, delete the `icons` folder inside each theme folder of your installed copy.
 - Folder and file icons, and the desktop's own file dialog, are left to the desktop.
 
 ## Known limitations
@@ -82,9 +83,14 @@ FreeCAD's icons are recoloured to match, and dialogs and message boxes get new o
 
 ## Customise
 
+You can edit your installed copy. Installing a new version replaces your changes.
+
 - Interface colours: `Blueslate Dark/parameters/Blueslate Dark.yaml` (same for Light).
 - 3D view, sketcher and editor colours: the `.cfg` file in each theme folder. Reapply the theme after editing it.
 - Shapes and spacing: the "Blueslate" section at the end of `Blueslate.qss`.
+
+To contribute a change to the stylesheet or the icons, edit `tools/` instead: `Blueslate.qss` and `icons/` are generated.
+See [how to contribute](https://github.com/bsmarcelo/blueslate/blob/main/CONTRIBUTING.md).
 
 ## Credits and licence
 

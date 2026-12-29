@@ -1,4 +1,6 @@
-"""Start the ribbon, feature tree and smooth zoom, and keep FreeCAD's icon folder in step with the active Blueslate theme.
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Start the ribbon, feature tree, smooth zoom and panel handling, and keep FreeCAD's icon folder in step with the
+active Blueslate theme.
 
 FreeCAD reads the icon folder at start-up, so icons change at the next restart.
 """
@@ -18,7 +20,9 @@ def _blueslate_setup():
     window = App.ParamGet(prefs + "MainWindow")
     icons = App.ParamGet(prefs + "Bitmaps/ExternalTheme")
     saved = App.ParamGet(prefs + "Mod/Blueslate")
-    root = os.path.join(App.getUserAppDataDir(), "Mod", "Blueslate")
+    # The folder can have any name. FreeCAD runs this file with exec, so ask an imported module where it
+    # is. abspath keeps a symbolic link in Mod as it is.
+    root = os.path.dirname(os.path.abspath(blueslate_ribbon.__file__))
 
     def sync():
         """Return True when the icon setting had to change."""

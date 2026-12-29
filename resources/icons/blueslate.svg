@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Blueslate</title>
+  <!-- Original drawing for Blueslate, LGPL-2.1-or-later: a window with an application bar, a side panel and a body -->
+  <rect x="4" y="4" width="56" height="56" rx="10" fill="#2e3440"/>
+  <rect x="11" y="11" width="42" height="9" rx="3" fill="#3a88ee"/>
+  <rect x="11" y="25" width="13" height="28" rx="3" fill="#8a94a3"/>
+  <path d="M29 34 L41 27 L53 34 L41 41 Z" fill="#9cc4f7"/>
+  <path d="M29 34 L41 41 L41 53 L29 46 Z" fill="#3a88ee"/>
+  <path d="M53 34 L41 41 L41 53 L53 46 Z" fill="#2465b8"/>
+</svg>

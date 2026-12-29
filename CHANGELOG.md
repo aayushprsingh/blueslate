@@ -4,11 +4,16 @@ All notable changes to Blueslate are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0, any version may change behaviour.
 
-## [0.0.3] - 2026-12-29
+## [Unreleased]
 
 ### Added
 
 - `AGENTS.md`, with instructions for coding agents, and this changelog.
+- An add-on icon, and the maintainer and web addresses that FreeCAD's Addon Manager shows.
+
+### Fixed
+
+- Icons now load when the add-on's folder has a name other than `Blueslate`.
 
 ## [0.0.2] - 2026-12-29
 

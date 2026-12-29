@@ -15,20 +15,29 @@ session and lose work. Prefer small, tested changes.
 | `blueslate_zoom.py` | Smooth zoom and drift to the view centre |
 | `blueslate_panels.py` | One panel at a time, fitting the model beside floating panels |
 | `Blueslate Dark/`, `Blueslate Light/` | One theme each: `.cfg` (preferences), `parameters/*.yaml` (interface colours), `Blueslate.qss`, `icons/`, `blueslate_images/` |
+| `resources/` | The add-on's own icon, named in `package.xml` |
 | `docs/images/` | Screenshots used by the README |
+| `tools/` | `build.py` and `icons.py` generate files, `overrides.qss` is Blueslate's part of the stylesheet, `fetch_freecad.py` gets FreeCAD's sources, `release_notes.py` checks a release |
+| `tests/` | `static/` needs no FreeCAD, `integration/` runs inside it, `run.py` runs either |
+| `.github/` | Workflows and templates |
+
+## Generated files
+
+`tools/build.py` writes `Blueslate.qss` and `icons/` in both theme folders. Never edit them by hand; change `tools/` and run
+the build. Everything else is maintained by hand. Commit a change in `tools/` together with what it generates.
 
 ## Rules
 
-1. **Both copies of `Blueslate.qss` must be identical.** Colours belong in the YAML files, never in the stylesheet.
-2. **Edit only below the "Blueslate" banner in `Blueslate.qss`.** Everything above it is FreeCAD 26.3's own `FreeCAD.qss`,
-   unchanged, so that a later version can replace it.
+1. **Edit `tools/overrides.qss`, then run the build.** It joins FreeCAD's own `FreeCAD.qss`, unchanged, and our part into
+   both copies of `Blueslate.qss`. Colours belong in the YAML files, never in the stylesheet.
+2. **Keep the FreeCAD commit in `tools/fetch_freecad.py` pinned.** Moving it changes the icons and the stylesheet, so
+   review what the build changes.
 3. **Every `@Parameter` used in the stylesheet must exist in both YAML files.** Our own start with `Blueslate`.
 4. **Everything must be reversible.** Switching to a stock theme restores FreeCAD's toolbars, tree, panels, document tabs
    and icons. Any new feature needs an off switch in the View menu and must clean up after itself.
 5. **Run only under a Blueslate theme.** Each module's `update()` checks the `Theme` preference; keep that pattern.
 6. **Don't change the user's documents** except through an explicit action, inside a transaction so that undo works.
 7. **No new dependencies.** Use what FreeCAD ships. Import Qt from `PySide`, not `PySide6`.
-8. **The folder must be named `Blueslate`** in FreeCAD's `Mod` folder. `InitGui.py` relies on it.
 
 ## Traps already found
 
@@ -46,37 +55,41 @@ session and lose work. Prefer small, tested changes.
 - A tab bar's width depends on the current tab, which is bold. Call `updateGeometry()` when it changes.
 - Setting the `Theme` preference changes only the interface. Apply the theme in Preferences to test 3D view colours.
 - Icons load at start-up, so icon changes need a restart.
+- The add-on's folder can have any name. FreeCAD runs `InitGui.py` with `exec`, so it finds the folder through an
+  imported module. FreeCAD resolves symbolic links before that import, which still gives a valid icon folder.
+- FreeCAD doesn't add the external icon folder to Qt's `icons:` search path. It looks the files up itself.
 
 FreeCAD's source is the reference for its behaviour. Check tag `26.3` rather than relying on memory.
 
 ## Checking a change
 
-Static checks, from the repository root:
-
 ```bash
-python3 -m py_compile *.py
-xmllint --noout package.xml */*.cfg
-cmp "Blueslate Dark/Blueslate.qss" "Blueslate Light/Blueslate.qss"
-for t in Dark Light; do
-  grep -oE '@[A-Za-z0-9]+' "Blueslate $t/Blueslate.qss" | tr -d @ | sort -u | while read -r p; do
-    grep -q "^$p:" "Blueslate $t/parameters/Blueslate $t.yaml" || echo "Blueslate $t: $p is not defined"
-  done
-done
+python3 tests/run.py static          # seconds, no FreeCAD needed
+python3 tools/build.py --check       # the generated files match their sources
+python3 tests/run.py integration     # FreeCAD 26.3, about 15 minutes
 ```
 
-`ThemeAccentColor1` and `BackgroundColor` come from FreeCAD, so they may be missing from the YAML files.
+`run.py` looks for `freecad` on `PATH`; otherwise pass `--freecad PATH` or set `FREECAD`. It gives each scenario a new
+temporary profile, never the user's own, and uses `xvfb-run` when there is no display (`--headless` forces it). `-k NAME`
+runs some scenarios, `--keep` keeps their logs and screenshots in `tests/output/`. Without a system install,
+`micromamba create -n freecad -c conda-forge freecad=26.3 python=3.12` needs about 5 GB.
 
-Then run FreeCAD 26.3 with a throwaway profile, never the user's own:
+A change in behaviour needs a scenario in `tests/integration/` and an entry in `SCENARIOS` in `tests/run.py`. A scenario
+calls `run(main)` from `harness.py`. Never weaken a test to make it pass.
+
+- The tests import `QtTest` from `PySide6`, because FreeCAD's `PySide` has none. The add-on never does.
+- A real scroll needs `QTest.wheelEvent` on the main window's `windowHandle()`, aimed at empty space in the 3D view.
+- A rebuild deletes the feature tree's rows, so don't keep one across a wait.
+- `pivy` is often missing. Read the camera with `view.getCamera()`.
+
+To try a change by hand, use a throwaway profile:
 
 ```bash
 export FREECAD_USER_HOME="$(mktemp -d)"
 mkdir -p "$FREECAD_USER_HOME/Mod"
 ln -s "$PWD" "$FREECAD_USER_HOME/Mod/Blueslate"
-xvfb-run -a -s "-screen 0 1400x900x24" freecad path/to/test.py   # or plain `freecad` on a desktop
+freecad
 ```
-
-A test script starts its work with `QtCore.QTimer.singleShot(4000, main)` and ends with `os._exit(0)`. Write results to a
-file, and delete that file before each run: a script that fails to load leaves the old results behind.
 
 Before calling a change done, check what applies:
 
@@ -174,6 +187,8 @@ To release version `X.Y.Z`:
 1. Set the version in all three places in `package.xml`, and in the README's "Early release" note.
 2. In `CHANGELOG.md`, rename **Unreleased** to `[X.Y.Z] - YYYY-MM-DD` and add a new empty **Unreleased** section.
 3. Update the screenshots if the interface changed.
-4. Commit as `chore: release X.Y.Z`, then tag `vX.Y.Z`.
-5. Build the release file: `git archive --prefix=Blueslate/ -o Blueslate.zip vX.Y.Z`
-6. Attach `Blueslate.zip` to the GitHub release. The changelog section is the description.
+4. Run the three checks above.
+5. Commit as `chore: release X.Y.Z`, then tag `vX.Y.Z`.
+6. Push the tag. The release workflow checks the versions, builds `Blueslate.zip` and makes a draft release with the
+   changelog section as its description, marked as a pre-release below 1.0.0.
+7. Read the draft, then publish it.

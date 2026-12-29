@@ -13,7 +13,8 @@ PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
 QUICK = ("File", "Edit", "Clipboard")          # small buttons left of the tabs
 IGNORED = ("Workbench", "Help")                # replaced by the tabs, or already in the menu
 LAST = ("View", "Individual Views", "Structure", "Macro")
-DEFAULT_TABS = "PartDesignWorkbench,SketcherWorkbench,PartWorkbench,AssemblyWorkbench,DraftWorkbench,TechDrawWorkbench,BIMWorkbench,CAMWorkbench"
+DEFAULT_TABS = ("PartDesignWorkbench,SketcherWorkbench,PartWorkbench,AssemblyWorkbench,DraftWorkbench,"
+                "TechDrawWorkbench,BIMWorkbench,CAMWorkbench")
 ROW = 64                                       # height of a group's buttons
 UNLIMITED = 16777215
 

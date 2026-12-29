@@ -172,7 +172,8 @@ class Tree(QtWidgets.QTreeWidget):
             row = parent.child(i)
             if row.data(0, KIND) == "step":
                 return row, row.data(0, NAME)
-        first = next((parent.child(i) for i in range(parent.childCount()) if parent.child(i).data(0, KIND) == "step"), None)
+        rows = (parent.child(i) for i in range(parent.childCount()))
+        first = next((row for row in rows if row.data(0, KIND) == "step"), None)
         return (parent.child(max(parent.indexOfChild(first) - 1, 0)), "") if first else None
 
     def paintEvent(self, event):
@@ -436,7 +437,8 @@ class FeatureTree(QtWidgets.QWidget):
 
         def visit(item, inherited):
             hit = inherited or text in item.text(0).lower()
-            below = [visit(item.child(i), hit and item.data(0, KIND) not in ("doc", "body")) for i in range(item.childCount())]
+            inherit = hit and item.data(0, KIND) not in ("doc", "body")
+            below = [visit(item.child(i), inherit) for i in range(item.childCount())]
             keep = (hit and item.data(0, KIND) != "bar") or any(below)
             item.setHidden(bool(text) and not keep)
             if text and any(below):
