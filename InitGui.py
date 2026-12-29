@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-"""Start the ribbon, feature tree, smooth zoom, panel handling and shortcut box, and keep FreeCAD's icon
-folder in step with the active Blueslate theme.
+"""Start the ribbon, feature tree, smooth zoom, panel handling, shortcut box and compact mode, and keep
+FreeCAD's icon folder in step with the active Blueslate theme.
 
 FreeCAD reads the icon folder at start-up, so icons change at the next restart.
 """
@@ -16,6 +16,7 @@ def _blueslate_setup():
     import blueslate_zoom
     import blueslate_panels
     import blueslate_shortcuts
+    import blueslate_compact
 
     prefs = "User parameter:BaseApp/Preferences/"
     window = App.ParamGet(prefs + "MainWindow")
@@ -64,6 +65,7 @@ def _blueslate_setup():
                 QtCore.QTimer.singleShot(200, blueslate_zoom.update)
                 QtCore.QTimer.singleShot(250, blueslate_panels.update)
                 QtCore.QTimer.singleShot(200, blueslate_shortcuts.update)
+                QtCore.QTimer.singleShot(300, blueslate_compact.update)
 
     observer = ThemeObserver()
     window.Attach(observer)
@@ -75,6 +77,7 @@ def _blueslate_setup():
     blueslate_zoom.register()
     blueslate_panels.register()
     blueslate_shortcuts.register()
+    blueslate_compact.register()
 
 
 _blueslate_setup()

@@ -352,6 +352,11 @@ class Panels(QtCore.QObject):
         if free != port.rect():
             self.start(*move_view(view, port.size(), port.rect(), port.size(), free))
 
+    def hold(self):
+        """A panel is about to change its width: keep the model in the free area, as for a resize."""
+        self.resizing.update(self.known)
+        self.settle.start()
+
     def resized(self):
         ports, self.resizing = self.resizing, set()
         for port in ports:

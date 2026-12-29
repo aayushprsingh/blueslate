@@ -79,3 +79,48 @@ class Runs:
 
     def stop(self):
         self.action.triggered.disconnect(self.add)
+
+
+# compact mode --------------------------------------------------------------
+def panel(side="OverlayLeft"):
+    return mw().findChild(QtWidgets.QTabWidget, side)
+
+
+def saved_width(side="OverlayLeft"):
+    """The width that FreeCAD would use at the next start."""
+    return App.ParamGet("User parameter:BaseApp/MainWindow/DockWindows/" + side).GetInt("Width")
+
+
+def drag_edge(width):
+    """Drag the edge of the panel at the left, as the user does."""
+    QtGui.QCursor.setPos(port().mapToGlobal(QtCore.QPoint(port().width() - 40, port().height() - 40)))
+    grip = next(w for w in panel().findChildren(QtWidgets.QWidget)
+                if w.metaObject().className() == "Gui::OverlaySizeGrip")
+    to = grip.mapFromGlobal(panel().mapToGlobal(QtCore.QPoint(width - 1, 5)))
+    QTest.mousePress(grip, Qt.LeftButton)
+    event = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(to), QtCore.QPointF(grip.mapToGlobal(to)),
+                              Qt.NoButton, Qt.LeftButton, Qt.NoModifier)
+    QtWidgets.QApplication.sendEvent(grip, event)
+    QTest.mouseRelease(grip, Qt.LeftButton)
+    wait(900)
+    check(saved_width() == width, f"The drag gave {saved_width()}, not {width}")
+
+
+def compact_choices():
+    """The three choices in the View menu, by name."""
+    return {a.text(): a for a in Gui.Command.get("Blueslate_CompactMode").getAction()}
+
+
+def choose_compact(name):
+    compact_choices()[name].trigger()
+    wait(600)
+    ticked = [n for n, a in compact_choices().items() if a.isChecked()]
+    check(ticked == [name], f"Ticked: {ticked}, not {name}")
+
+
+def is_compact():
+    """Whether the ribbon is one row of small icons without names."""
+    names = [g.label for g in shown_groups() if g.label.isVisible()]
+    large = [b for b in groups().findChildren(QtWidgets.QToolButton, "RibbonLarge") if b.isVisible()]
+    check(names or not large, f"The ribbon is half compact: no names, but {len(large)} large buttons")
+    return not names

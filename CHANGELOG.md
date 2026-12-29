@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Compact mode for windows narrower than 1,100 px: a one-row ribbon and narrower floating panels. Choose Automatic,
+  Always or Never in View > Compact Mode. Your own panel widths come back when the window grows, also after a restart.
+
 ### Fixed
 
 - The model could end up off-centre or at another zoom when the window was resized again while the view was still moving.

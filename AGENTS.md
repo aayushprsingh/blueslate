@@ -1,8 +1,8 @@
 # Instructions for coding agents
 
 Blueslate is a FreeCAD 26.3 add-on: two themes, a recoloured icon set and Python code that adds a ribbon, a feature
-tree, a shortcut box, smooth zoom and panel handling. It runs inside FreeCAD's own process, so a mistake here can crash the user's
-session and lose work. Prefer small, tested changes.
+tree, a shortcut box, compact mode, smooth zoom and panel handling. It runs inside FreeCAD's own process, so a mistake
+here can crash the user's session and lose work. Prefer small, tested changes.
 
 ## Layout
 
@@ -14,6 +14,7 @@ session and lose work. Prefer small, tested changes.
 | `blueslate_tree.py` | Feature tree, rollback bar, Properties tab |
 | `blueslate_zoom.py` | Smooth zoom and drift to the view centre |
 | `blueslate_shortcuts.py` | Shortcut box: its key, its command sets and the palette |
+| `blueslate_compact.py` | Compact mode: when it is on, and the width of floating panels |
 | `blueslate_panels.py` | One panel at a time, fitting the model beside floating panels |
 | `Blueslate Dark/`, `Blueslate Light/` | One theme each: `.cfg` (preferences), `parameters/*.yaml` (interface colours), `Blueslate.qss`, `icons/`, `blueslate_images/` |
 | `resources/` | The add-on's own icon, named in `package.xml` |
@@ -58,6 +59,10 @@ the build. Everything else is maintained by hand. Commit a change in `tools/` to
 - `Shift+S` is Snap Lock once Draft or BIM has loaded. `S` alone waits for a second key while `S, B` is possible.
 - A held key repeats. A widget that closes on `Escape` must keep the focus until the key is up, or the sketch gets the
   next press and cancels the drawing. Test keys on the window, because `QTest` on a widget hides this.
+- A floating panel's width belongs to FreeCAD: it ignores `resize()`, and saves every change as the user's own. Emit
+  `dragMove` on its `OverlaySizeGrip`, and keep the earlier width yourself. Don't send the grip mouse events: FreeCAD
+  passes them through a see-through panel when the pointer is over it.
+- The actions of a command group are on the group's command. `getAction()` of its members is empty.
 - Toolbars with custom widgets, such as Draft's tray, can't be mirrored in the ribbon and must stay visible.
 - A tab bar's width depends on the current tab, which is bold. Call `updateGeometry()` when it changes.
 - Setting the `Theme` preference changes only the interface. Apply the theme in Preferences to test 3D view colours.

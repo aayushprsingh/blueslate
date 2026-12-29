@@ -134,6 +134,7 @@ QToolBar QToolButton#RibbonLarge { padding: 3px 5px; border-radius: 6px; font-si
 QToolBar QToolButton#RibbonSmall { padding: 3px; border-radius: 6px; }
 QToolBar QToolButton#RibbonLarge[popupMode="1"] { padding-right: 15px; }
 QToolBar QToolButton#RibbonSmall[popupMode="1"] { padding-right: 13px; }
+QToolBar QToolButton#RibbonSmall[popupMode="2"] { padding-right: 13px; }
 QToolBar QToolButton#RibbonLarge::menu-indicator { image: none; }
 QToolBar QToolButton#RibbonMore { padding: 4px 16px 4px 8px; color: @BlueslateDimTextColor; border-radius: 6px; }
 QLineEdit#RibbonSearch { padding: 4px 8px; }
