@@ -202,6 +202,30 @@ class Groups(QtWidgets.QWidget):
         self.fit()
 
 
+class WorkbenchTabs(QtWidgets.QTabBar):
+    """A tab bar that asks for room again whenever its tabs change width.
+
+    The current tab is bold, so the total width depends on which one it is. Qt keeps the old width
+    and cuts the last tab instead.
+    """
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.currentChanged.connect(self.remeasure)
+
+    def remeasure(self, *_):
+        self.updateGeometry()
+
+    def tabLayoutChange(self):
+        super().tabLayoutChange()
+        self.updateGeometry()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() in (QtCore.QEvent.FontChange, QtCore.QEvent.StyleChange):
+            self.updateGeometry()
+
+
 class CommandSearch(QtWidgets.QLineEdit):
     """Finds and runs any loaded command, or opens a workbench."""
 
@@ -217,6 +241,7 @@ class CommandSearch(QtWidgets.QLineEdit):
         c.setCaseSensitivity(Qt.CaseInsensitive)
         c.setMaxVisibleItems(12)
         c.popup().setMinimumWidth(340)
+        c.popup().setObjectName("RibbonSearchPopup")
         c.activated[QtCore.QModelIndex].connect(self.picked)
         self.setCompleter(c)
         self.returnPressed.connect(self.first)
@@ -329,7 +354,7 @@ class Ribbon(QtCore.QObject):
         self.quick = QtWidgets.QHBoxLayout()
         self.quick.setSpacing(1)
         top.addLayout(self.quick)
-        self.tabs = QtWidgets.QTabBar(body)
+        self.tabs = WorkbenchTabs(body)
         self.tabs.setObjectName("RibbonTabs")
         self.tabs.setDrawBase(False)
         self.tabs.setExpanding(False)

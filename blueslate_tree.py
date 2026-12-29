@@ -256,7 +256,12 @@ class FeatureTree(QtWidgets.QWidget):
         host = w.parentWidget()
         in_splitter = isinstance(host, QtWidgets.QSplitter)
         self.properties = (w, host, host.indexOf(w) if in_splitter else None, host.sizes() if in_splitter else None)
-        self.pages.addWidget(w)
+        # a page of its own: FreeCAD shows this widget again when a tool closes, even on the other tab
+        self.page = QtWidgets.QWidget(self)
+        inside = QtWidgets.QVBoxLayout(self.page)
+        inside.setContentsMargins(0, 0, 0, 0)
+        inside.addWidget(w)
+        self.pages.addWidget(self.page)
         w.show()
         self.tabs.show()
 
@@ -267,13 +272,14 @@ class FeatureTree(QtWidgets.QWidget):
         self.properties = None
         self.tabs.setCurrentIndex(0)
         self.tabs.hide()
-        self.pages.removeWidget(w)
         if index is None:
             host.layout().addWidget(w, 0, 0)
         else:
             host.insertWidget(index, w)
             host.setSizes(sizes)
         w.show()
+        self.pages.removeWidget(self.page)
+        self.page.deleteLater()
 
     def once(self, ms, slot):
         t = QtCore.QTimer(self, singleShot=True, interval=ms)

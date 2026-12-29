@@ -3007,3 +3007,5 @@ QFileDialog, QFileDialog QWidget {
 QLineEdit {
   lineedit-clear-button-icon: url(qss:blueslate_images/qt-clear-@BlueslateVariant.svg);
 }
+QListView#RibbonSearchPopup { border: 1px solid @GeneralBorderColor; padding: 3px; }
+QListView#RibbonSearchPopup::item { min-height: 24px; padding: 0px 6px; border-radius: 4px; }
