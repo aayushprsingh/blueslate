@@ -7,12 +7,6 @@ Size: **S** is hours, **M** is a few days, **L** is longer.
 
 ## Later
 
-### 4. Selection toolbar (M)
-
-Click a face or an edge and get the usual next steps beside it: New Sketch, Pad, Pocket, Fillet, Normal To.
-
-- It must not cover the selection, take keyboard focus, or appear while a tool is open.
-
 ### 5. Reorder features by dragging (L)
 
 The feature tree can roll back but can't change the order of features.

@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Selection toolbar: click a face, edge, plane or sketch in the 3D view, and the usual next commands appear beside it.
+  View > Selection Toolbar switches it off.
+
 ## [0.0.5] - 2026-12-29
 
 ### Added
