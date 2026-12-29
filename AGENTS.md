@@ -1,0 +1,179 @@
+# Instructions for coding agents
+
+Blueslate is a FreeCAD 26.3 add-on: two themes, a recoloured icon set and Python code that adds a ribbon, a feature
+tree, smooth zoom and panel handling. It runs inside FreeCAD's own process, so a mistake here can crash the user's
+session and lose work. Prefer small, tested changes.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `package.xml` | Add-on metadata. The version appears three times. |
+| `InitGui.py` | Entry point. Points FreeCAD at the theme's icons and starts the modules. |
+| `blueslate_ribbon.py` | Ribbon, workbench tabs, command search, position of the document tabs |
+| `blueslate_tree.py` | Feature tree, rollback bar, Properties tab |
+| `blueslate_zoom.py` | Smooth zoom and drift to the view centre |
+| `blueslate_panels.py` | One panel at a time, fitting the model beside floating panels |
+| `Blueslate Dark/`, `Blueslate Light/` | One theme each: `.cfg` (preferences), `parameters/*.yaml` (interface colours), `Blueslate.qss`, `icons/`, `blueslate_images/` |
+| `docs/images/` | Screenshots used by the README |
+
+## Rules
+
+1. **Both copies of `Blueslate.qss` must be identical.** Colours belong in the YAML files, never in the stylesheet.
+2. **Edit only below the "Blueslate" banner in `Blueslate.qss`.** Everything above it is FreeCAD 26.3's own `FreeCAD.qss`,
+   unchanged, so that a later version can replace it.
+3. **Every `@Parameter` used in the stylesheet must exist in both YAML files.** Our own start with `Blueslate`.
+4. **Everything must be reversible.** Switching to a stock theme restores FreeCAD's toolbars, tree, panels, document tabs
+   and icons. Any new feature needs an off switch in the View menu and must clean up after itself.
+5. **Run only under a Blueslate theme.** Each module's `update()` checks the `Theme` preference; keep that pattern.
+6. **Don't change the user's documents** except through an explicit action, inside a transaction so that undo works.
+7. **No new dependencies.** Use what FreeCAD ships. Import Qt from `PySide`, not `PySide6`.
+8. **The folder must be named `Blueslate`** in FreeCAD's `Mod` folder. `InitGui.py` relies on it.
+
+## Traps already found
+
+- Calling `isActive()` on every command crashes FreeCAD. Read `Command.getAction()[0].isEnabled()` instead.
+- Scroll events sent with `sendEvent` must go to the 3D viewer (`viewport.parentWidget()`). Qt passes only real scrolls
+  on from the viewport.
+- Sending events to a view while its document closes crashes FreeCAD. Timers and animations must stop in
+  `slotDeletedDocument`.
+- Don't move the Tasks widget out of its dock. FreeCAD looks it up there when a tool opens.
+- FreeCAD shows the property view again when a tool closes. It lives inside a page widget for that reason.
+- The tree can be in the combined Model panel (a `QSplitter`) or in a separate Tree View (a `QGridLayout`). Panels can
+  be docked or floating. Handle all of them.
+- Toolbars are squeezed to zero size, not hidden: FreeCAD saves toolbar visibility and uses it for sketch mode.
+- Toolbars with custom widgets, such as Draft's tray, can't be mirrored in the ribbon and must stay visible.
+- A tab bar's width depends on the current tab, which is bold. Call `updateGeometry()` when it changes.
+- Setting the `Theme` preference changes only the interface. Apply the theme in Preferences to test 3D view colours.
+- Icons load at start-up, so icon changes need a restart.
+
+FreeCAD's source is the reference for its behaviour. Check tag `26.3` rather than relying on memory.
+
+## Checking a change
+
+Static checks, from the repository root:
+
+```bash
+python3 -m py_compile *.py
+xmllint --noout package.xml */*.cfg
+cmp "Blueslate Dark/Blueslate.qss" "Blueslate Light/Blueslate.qss"
+for t in Dark Light; do
+  grep -oE '@[A-Za-z0-9]+' "Blueslate $t/Blueslate.qss" | tr -d @ | sort -u | while read -r p; do
+    grep -q "^$p:" "Blueslate $t/parameters/Blueslate $t.yaml" || echo "Blueslate $t: $p is not defined"
+  done
+done
+```
+
+`ThemeAccentColor1` and `BackgroundColor` come from FreeCAD, so they may be missing from the YAML files.
+
+Then run FreeCAD 26.3 with a throwaway profile, never the user's own:
+
+```bash
+export FREECAD_USER_HOME="$(mktemp -d)"
+mkdir -p "$FREECAD_USER_HOME/Mod"
+ln -s "$PWD" "$FREECAD_USER_HOME/Mod/Blueslate"
+xvfb-run -a -s "-screen 0 1400x900x24" freecad path/to/test.py   # or plain `freecad` on a desktop
+```
+
+A test script starts its work with `QtCore.QTimer.singleShot(4000, main)` and ends with `os._exit(0)`. Write results to a
+file, and delete that file before each run: a script that fails to load leaves the old results behind.
+
+Before calling a change done, check what applies:
+
+- Both themes, and a restart
+- Combined Model panel, separate panels, docked and floating
+- Sketch editing and a tool's Tasks panel open, then closed
+- A narrow window, about 760 px wide
+- FreeCAD starting in different workbenches
+- Each View menu switch off and on, then a stock theme and back
+- Closing a document while something is animating
+- No `Traceback` in FreeCAD's output
+
+Reproduce a bug before fixing it, and confirm that the same steps pass afterwards. Look at a screenshot for anything
+visual. Say plainly what was not tested; so far that is Windows, macOS and physical touchpads.
+
+## Code style
+
+- Python 3.11, four spaces, lines up to 120 characters, `snake_case`, classes in `CamelCase`
+- Each module starts with `# SPDX-License-Identifier: LGPL-2.1-or-later` and a docstring saying what it does
+- Comments explain why, not what
+- Interface text in English, short, in sentence case. Menu entries use title case, like FreeCAD's.
+- Preferences live in `BaseApp/Preferences/Mod/Blueslate`. Read them with a default, so that a missing key is fine.
+
+## Licences and names
+
+- The code and stylesheet are LGPL-2.1-or-later. Icons derived from FreeCAD keep their metadata; don't strip it.
+- Don't copy icons, logos or artwork from SolidCraft, SolidWorks, Fusion or other products, and don't use their names or
+  marks as if Blueslate were theirs. SolidCraft's licence covers its icons separately from its code.
+- Credit new third-party material in the README, with its licence file.
+
+## Commits
+
+Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), always with a title and a description:
+
+```text
+<type>(<scope>): <title>
+
+<description>
+
+<footer, only if needed>
+```
+
+- **Title:** imperative, lower case, no full stop, 72 characters at most including the type and scope.
+- **Description:** required. Say what was wrong or missing, and why this change solves it. Wrap at 72 characters. Say
+  what was tested, and what was not.
+- **Footer:** `Closes #12` for an issue, or `BREAKING CHANGE: ...` for a breaking change.
+
+| Type | Use it for |
+|---|---|
+| `feat` | A new feature the user can see |
+| `fix` | A bug fix |
+| `style` | Colours, icons or spacing of the themes, with no change in behaviour |
+| `refactor` | Code changes with no visible effect |
+| `perf` | Faster, same behaviour |
+| `docs` | README, changelog, `AGENTS.md`, screenshots |
+| `test` | Tests only |
+| `build` | Packaging and generation scripts |
+| `ci` | GitHub Actions |
+| `chore` | Anything else, such as `.gitignore` or a release |
+
+Scopes: `ribbon`, `tree`, `zoom`, `panels`, `theme`, `icons`. Leave the scope out if the change covers several.
+
+A breaking change is one that loses a user's setting, removes a feature or drops a FreeCAD version. Mark it with `!`
+before the colon and a `BREAKING CHANGE:` footer.
+
+Example:
+
+```text
+fix(ribbon): keep the last workbench tab visible
+
+The current tab is bold, so the width of all tabs depends on which one
+it is. Qt kept the width from start-up and cut the last tab when a wider
+one became current. The tab bar now asks for room again on every change.
+
+Tested by starting FreeCAD in five workbenches and switching between
+them. Not tested on Windows or macOS.
+```
+
+How to commit:
+
+1. Work on a branch named `<type>/<short-topic>`, such as `fix/cut-workbench-tabs`. Don't commit to `main` directly.
+2. Run the checks above.
+3. Add user-visible changes to `CHANGELOG.md` under **Unreleased**, in the same commit.
+4. Stage the files by name and read `git diff --staged`. Leave out unrelated changes.
+5. Make one commit per topic. If the title needs "and", split it.
+6. Commit with the title and description as separate arguments, or in an editor:
+   `git commit -m "<title>" -m "<description>"`
+
+Don't push, tag, publish or rewrite pushed history unless the maintainer asks.
+
+## Releases
+
+To release version `X.Y.Z`:
+
+1. Set the version in all three places in `package.xml`, and in the README's "Early release" note.
+2. In `CHANGELOG.md`, rename **Unreleased** to `[X.Y.Z] - YYYY-MM-DD` and add a new empty **Unreleased** section.
+3. Update the screenshots if the interface changed.
+4. Commit as `chore: release X.Y.Z`, then tag `vX.Y.Z`.
+5. Build the release file: `git archive --prefix=Blueslate/ -o Blueslate.zip vX.Y.Z`
+6. Attach `Blueslate.zip` to the GitHub release. The changelog section is the description.
