@@ -1,0 +1,737 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Feature tree for FreeCAD: one document, features in build order, sketches inside the feature
+that uses them, and a rollback bar. It sits in the Model panel in place of FreeCAD's own tree,
+which is only hidden and comes back with one click.
+"""
+import FreeCAD as App
+import FreeCADGui as Gui
+from PySide import QtCore, QtGui, QtWidgets
+
+Qt = QtCore.Qt
+PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
+NAME, KIND, KEY = Qt.UserRole, Qt.UserRole + 1, Qt.UserRole + 2   # object name, row kind, stable id
+PLANES = (("XZ_Plane", "Front Plane"), ("XY_Plane", "Top Plane"), ("YZ_Plane", "Right Plane"), ("Origin", "Origin"))
+WATCHED = {"Label", "Group", "Tip", "Visibility", "Suppressed", "Profile", "ShapeMaterial", "Sections",
+           "Spine", "Transformations", "FullyConstrained", "LinkedObject", "Base", "Tool", "Objects", "Shapes"}
+COLORS = {"Dark": dict(dim="#6b7382", error="#f06460", bar="#3a88ee"),
+          "Light": dict(dim="#8a94a3", error="#d63636", bar="#2678da")}
+
+
+def find_icon(*names):
+    """The first of these that exists. Asking for a missing icon logs a warning, so look first."""
+    for n in names:
+        for ext in (".svg", ".png", ""):
+            if QtCore.QFile.exists("icons:" + n + ext):
+                return Gui.getIcon(n)
+    return QtGui.QIcon()
+
+
+def origin_of(obj):
+    return next((p for p in obj.InList if is_a(p, "App::Origin")), None)
+
+
+def is_shown(obj):
+    """Planes only show when the origin that holds them does."""
+    origin = origin_of(obj) if is_a(obj, "App::DatumElement") else None
+    return obj.Visibility and (origin is None or origin.Visibility)
+
+
+def is_a(obj, kind):
+    try:
+        return obj.isDerivedFrom(kind)
+    except Exception:
+        return False
+
+
+def is_solid_step(obj):
+    """A feature that can be a body's tip."""
+    return is_a(obj, "PartDesign::Feature") and not is_a(obj, "PartDesign::SubShapeBinder")
+
+
+def claimed(obj):
+    try:
+        return [o for o in obj.ViewObject.claimChildren() if o]
+    except Exception:
+        return []
+
+
+def colors():
+    theme = App.ParamGet("User parameter:BaseApp/Preferences/MainWindow").GetString("Theme", "")
+    return COLORS["Light" if theme.endswith("Light") else "Dark"]
+
+
+def split_at_tip(body):
+    """The body's rows in order, and how many of them come before the rollback bar."""
+    items = [o for o in body.Group if o]
+    solids = [i for i, o in enumerate(items) if is_solid_step(o)]
+    if not solids:
+        return items, len(items)
+    tip = items.index(body.Tip) if body.Tip in items else -1
+    later = [i for i in solids if i > tip]
+    return items, (later[0] if later else len(items))
+
+
+def roll_to(body, tip):
+    """Make `tip` the last active feature. None rolls back to before the first one."""
+    if body.Tip == tip:
+        return
+    doc = body.Document
+    doc.openTransaction("Roll back")
+    try:
+        for o in body.Group:
+            if is_solid_step(o) and o is not tip and o.ViewObject.Visibility:
+                o.ViewObject.Visibility = False
+        body.Tip = tip
+        if tip:
+            tip.ViewObject.Visibility = True
+        doc.recompute()
+        doc.commitTransaction()
+    except Exception:
+        doc.abortTransaction()
+        raise
+
+
+class RowDelegate(QtWidgets.QStyledItemDelegate):
+    """Draws the rollback bar and keeps the other rows at an even height."""
+
+    def paint(self, painter, option, index):
+        if index.data(KIND) != "bar":
+            return super().paint(painter, option, index)
+        view = self.parent()
+        y = option.rect.center().y()
+        painter.fillRect(QtCore.QRect(6, y - 1, view.viewport().width() - 12, 3), QtGui.QColor(colors()["bar"]))
+
+    def sizeHint(self, option, index):
+        size = super().sizeHint(option, index)
+        size.setHeight(9 if index.data(KIND) == "bar" else 23)
+        return size
+
+
+class Tree(QtWidgets.QTreeWidget):
+    rolled = QtCore.Signal(str, str)           # body name, feature name
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setObjectName("FeatureTree")
+        self.setColumnCount(2)
+        self.setHeaderHidden(True)
+        self.header().setStretchLastSection(False)
+        self.header().setMinimumSectionSize(20)
+        self.header().setSectionResizeMode(0, QtWidgets.QHeaderView.Stretch)
+        self.header().setSectionResizeMode(1, QtWidgets.QHeaderView.Fixed)
+        self.setColumnWidth(1, 24)
+        self.setSelectionMode(QtWidgets.QAbstractItemView.ExtendedSelection)
+        self.setEditTriggers(QtWidgets.QAbstractItemView.EditKeyPressed)
+        self.setExpandsOnDoubleClick(False)
+        self.setIconSize(QtCore.QSize(16, 16))
+        self.setIndentation(16)
+        self.setItemDelegate(RowDelegate(self))
+        self.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setMouseTracking(True)
+        self.drag = None                       # the bar being dragged
+        self.target = None                     # (row it would land under, feature name)
+
+    # dragging the rollback bar ----------------------------------------------
+    def mousePressEvent(self, event):
+        item = self.itemAt(event.position().toPoint())
+        if item and item.data(0, KIND) == "bar" and event.button() == Qt.LeftButton:
+            if not Gui.Control.activeDialog():
+                self.drag, self.target = item, None
+            return
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        pos = event.position().toPoint()
+        item = self.itemAt(pos)
+        if self.drag:
+            self.target = self.landing(item)
+            self.viewport().update()
+            return
+        self.viewport().setCursor(Qt.SplitVCursor if item and item.data(0, KIND) == "bar" else Qt.ArrowCursor)
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if self.drag:
+            body, target = self.drag.data(0, NAME), self.target
+            self.drag = self.target = None
+            self.viewport().update()
+            if target:
+                self.rolled.emit(body, target[1])
+            return
+        super().mouseReleaseEvent(event)
+
+    def landing(self, item):
+        """Where the bar would go: just below the last solid feature at or above the pointer."""
+        parent = self.drag.parent()
+        while item and item.parent() is not parent:
+            item = item.parent()
+        if not item:
+            return None
+        for i in range(parent.indexOfChild(item), -1, -1):
+            row = parent.child(i)
+            if row.data(0, KIND) == "step":
+                return row, row.data(0, NAME)
+        first = next((parent.child(i) for i in range(parent.childCount()) if parent.child(i).data(0, KIND) == "step"), None)
+        return (parent.child(max(parent.indexOfChild(first) - 1, 0)), "") if first else None
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self.drag and self.target:
+            row = self.target[0]
+            while row.isExpanded() and row.childCount():
+                row = row.child(row.childCount() - 1)
+            y = self.visualItemRect(row).bottom()
+            p = QtGui.QPainter(self.viewport())
+            p.setPen(QtGui.QPen(QtGui.QColor(colors()["bar"]), 2, Qt.DashLine))
+            p.drawLine(6, y, self.viewport().width() - 6, y)
+            p.end()
+
+
+class FeatureTree(QtWidgets.QWidget):
+    def __init__(self, native):
+        super().__init__()
+        self.native = native
+        self.setObjectName("FeatureTreePanel")
+        col = QtWidgets.QVBoxLayout(self)
+        col.setContentsMargins(4, 4, 4, 0)
+        col.setSpacing(4)
+        top = QtWidgets.QHBoxLayout()
+        self.filter = QtWidgets.QLineEdit(self)
+        self.filter.setPlaceholderText("Filter")
+        self.filter.setClearButtonEnabled(True)
+        self.filter.textChanged.connect(self.apply_filter)
+        swap = QtWidgets.QToolButton(self)
+        swap.setIcon(find_icon("tree-doc-multi"))
+        swap.setToolTip("Show FreeCAD's own tree (View > Feature Tree brings this one back)")
+        swap.setAutoRaise(True)
+        swap.clicked.connect(lambda: set_wanted(False))
+        top.addWidget(self.filter)
+        top.addWidget(swap)
+        self.tree = Tree(self)
+        self.tabs = QtWidgets.QTabBar(self)
+        self.tabs.setObjectName("FeatureTreeTabs")
+        self.tabs.setDrawBase(False)
+        self.tabs.setExpanding(False)
+        self.tabs.addTab("Features")
+        self.tabs.addTab("Properties")
+        self.tabs.hide()
+        self.pages = QtWidgets.QStackedWidget(self)
+        first = QtWidgets.QWidget(self)
+        rows = QtWidgets.QVBoxLayout(first)
+        rows.setContentsMargins(0, 0, 0, 0)
+        rows.setSpacing(4)
+        rows.addLayout(top)
+        rows.addWidget(self.tree)
+        self.pages.addWidget(first)
+        self.tabs.currentChanged.connect(self.pages.setCurrentIndex)
+        self.properties = None                 # (widget, its former parent, its former place)
+        col.addWidget(self.tabs)
+        col.addWidget(self.pages)
+        self.eyes = Gui.getIcon("TreeItemVisible"), Gui.getIcon("TreeItemInvisible")
+        self.folder = find_icon("folder", "Group")
+        self.closed_docs = {}                  # document name -> {row key: expanded}
+        self.doc_name = None
+        self.busy = False
+        self.rebuild_timer = self.once(60, self.rebuild)
+        self.select_timer = self.once(30, self.selection_from_freecad)
+        t = self.tree
+        t.itemSelectionChanged.connect(self.selection_to_freecad)
+        t.itemDoubleClicked.connect(self.edit)
+        t.itemClicked.connect(self.clicked)
+        t.itemChanged.connect(self.renamed)
+        t.itemExpanded.connect(self.remember)
+        t.itemCollapsed.connect(self.remember)
+        t.customContextMenuRequested.connect(self.menu)
+        t.rolled.connect(lambda body, name: self.roll(body, name))
+        delete = QtGui.QShortcut(QtGui.QKeySequence.Delete, t, context=Qt.WidgetShortcut)
+        delete.activated.connect(lambda: Gui.runCommand("Std_Delete"))
+
+    # properties as a tab ----------------------------------------------------
+    def take_properties(self):
+        w = next((w for w in Gui.getMainWindow().findChildren(QtWidgets.QWidget)
+                  if w.metaObject().className() == "Gui::PropertyView"), None)
+        if self.properties or not w:
+            return
+        host = w.parentWidget()
+        in_splitter = isinstance(host, QtWidgets.QSplitter)
+        self.properties = (w, host, host.indexOf(w) if in_splitter else None, host.sizes() if in_splitter else None)
+        self.pages.addWidget(w)
+        w.show()
+        self.tabs.show()
+
+    def return_properties(self):
+        if not self.properties:
+            return
+        w, host, index, sizes = self.properties
+        self.properties = None
+        self.tabs.setCurrentIndex(0)
+        self.tabs.hide()
+        self.pages.removeWidget(w)
+        if index is None:
+            host.layout().addWidget(w, 0, 0)
+        else:
+            host.insertWidget(index, w)
+            host.setSizes(sizes)
+        w.show()
+
+    def once(self, ms, slot):
+        t = QtCore.QTimer(self, singleShot=True, interval=ms)
+        t.timeout.connect(slot)
+        return t
+
+    # building ---------------------------------------------------------------
+    def schedule(self):
+        self.rebuild_timer.start()
+
+    def doc(self):
+        return App.ActiveDocument
+
+    def rebuild(self):
+        if self.tree.drag or self.tree.state() == QtWidgets.QAbstractItemView.EditingState:
+            return self.schedule()
+        doc = self.doc()
+        scroll = self.tree.verticalScrollBar().value() if doc and doc.Name == self.doc_name else 0
+        self.busy = True
+        self.tree.setUpdatesEnabled(False)
+        try:
+            self.tree.clear()
+            self.doc_name = doc.Name if doc else None
+            if doc:
+                self.fill(doc)
+        finally:
+            self.busy = False
+            self.tree.setUpdatesEnabled(True)
+        self.apply_filter()
+        self.tree.verticalScrollBar().setValue(scroll)
+        self.selection_from_freecad()
+
+    def row(self, parent, text, icon, name="", kind="", key="", expanded=False, dim=False):
+        item = QtWidgets.QTreeWidgetItem(parent, [text])
+        item.setData(0, NAME, name)
+        item.setData(0, KIND, kind)
+        key = f"{parent.data(0, KEY) if isinstance(parent, QtWidgets.QTreeWidgetItem) else ''}/{key or name or text}"
+        item.setData(0, KEY, key)
+        if icon:
+            item.setIcon(0, QtGui.QIcon(icon.pixmap(16, 16, QtGui.QIcon.Disabled)) if dim else icon)
+        if dim:
+            item.setForeground(0, QtGui.QColor(colors()["dim"]))
+        item.setExpanded(self.closed_docs.get(self.doc_name, {}).get(key, expanded))
+        return item
+
+    def object_row(self, parent, obj, kind="object", dim=False, expanded=False, text=None):
+        label = text or obj.Label
+        if text is None and is_a(obj, "Sketcher::SketchObject") and obj.GeometryCount and not obj.FullyConstrained:
+            label = "(-) " + label             # under-constrained, as SolidWorks marks it
+        suppressed = bool(getattr(obj, "Suppressed", False))
+        item = self.row(parent, label, obj.ViewObject.Icon if obj.ViewObject else None, obj.Name, kind,
+                        expanded=expanded, dim=dim or suppressed)
+        tip = [f"<b>{obj.Label}</b> ({obj.Name})"]
+        if label.startswith("(-) "):
+            tip.append("Not fully constrained")
+        if suppressed:
+            tip.append("Suppressed")
+        if dim:
+            tip.append("Rolled back")
+        if "Invalid" in obj.State or "Error" in obj.State:
+            item.setForeground(0, QtGui.QColor(colors()["error"]))
+            item.setText(0, "⚠ " + label)
+            tip.append(obj.getStatusString())
+        item.setToolTip(0, "<br>".join(tip))
+        if text is None:
+            item.setFlags(item.flags() | Qt.ItemIsEditable)
+        if hasattr(obj, "Visibility"):
+            item.setIcon(1, self.eyes[0] if is_shown(obj) else self.eyes[1])
+        return item
+
+    def fill(self, doc):
+        root = self.row(self.tree, doc.Label, Gui.getIcon("Document"), kind="doc", key="doc", expanded=True)
+        font = root.font(0)
+        font.setBold(True)
+        root.setFont(0, font)
+        tops = [o for o in doc.RootObjects]
+        bodies = [o for o in tops if is_a(o, "PartDesign::Body")]
+        sheets = [o for o in tops if o.TypeId in ("App::VarSet", "Spreadsheet::Sheet")]
+        if sheets:
+            folder = self.row(root, "Equations", find_icon("VarSet", "Std_VarSet"), kind="folder", key="equations")
+            for o in sheets:
+                self.object_row(folder, o)
+        if bodies:
+            folder = self.row(root, f"Solid Bodies ({len(bodies)})", self.folder, kind="folder", key="bodies")
+            for b in bodies:
+                self.object_row(folder, b, "body")
+        for o in tops:
+            if o in sheets:
+                continue
+            if o in bodies:
+                # a document with one body reads as one part, without an extra level
+                self.fill_body(root if len(bodies) == 1 else self.object_row(root, o, "body", expanded=True), o)
+            else:
+                self.fill_object(root, o, {o.Name})
+
+    def fill_body(self, parent, body):
+        material = getattr(getattr(body, "ShapeMaterial", None), "Name", "")
+        self.row(parent, "Material: " + (material if material and material != "Default" else "not specified"),
+                 find_icon("MaterialWorkbench", "Material"), body.Name, "material", key=body.Name + ":material")
+        if getattr(body, "Origin", None):
+            parts = {getattr(o, "Role", ""): o for o in body.Origin.OriginFeatures}
+            for role, text in PLANES:
+                if role in parts:
+                    self.object_row(parent, parts[role], "plane", text=text)
+        items, active = split_at_tip(body)
+        nested = {c.Name for o in items for c in claimed(o)}
+        placed = False
+        for i, o in enumerate(items):
+            if i == active:
+                self.bar(parent, body)
+                placed = True
+            if o.Name in nested:
+                continue
+            self.fill_object(parent, o, {body.Name, o.Name}, "step" if is_solid_step(o) else "object", i >= active)
+        if not placed:
+            self.bar(parent, body)
+
+    def bar(self, parent, body):
+        item = self.row(parent, "", None, body.Name, "bar", key=body.Name + ":bar")
+        item.setFlags(Qt.ItemIsEnabled)
+        item.setToolTip(0, "Drag to roll the part back or forward")
+
+    def fill_object(self, parent, obj, seen, kind="object", dim=False):
+        assembly = is_a(obj, "Assembly::AssemblyObject")
+        text = "Mates" if is_a(obj, "Assembly::JointGroup") else None
+        item = self.object_row(parent, obj, kind, dim, expanded=assembly or is_a(obj, "App::Part"), text=text)
+        if is_a(obj, "PartDesign::Body"):
+            item.setData(0, KIND, "body")
+            return self.fill_body(item, obj)
+        children = [c for c in claimed(obj) if c.Name not in seen and not is_a(c, "App::Origin")]
+        if assembly:                           # components first, mates last
+            children.sort(key=lambda c: is_a(c, "Assembly::JointGroup"))
+        for c in children:
+            self.fill_object(item, c, seen | {c.Name}, "object", dim)
+
+    # helpers ----------------------------------------------------------------
+    def items(self):
+        it = QtWidgets.QTreeWidgetItemIterator(self.tree)
+        while it.value():
+            yield it.value()
+            it += 1
+
+    def object(self, item):
+        doc = self.doc()
+        name = item.data(0, NAME) if item else ""
+        return doc.getObject(name) if doc and name else None
+
+    def remember(self, item):
+        if not self.busy and not self.filter.text():
+            self.closed_docs.setdefault(self.doc_name, {})[item.data(0, KEY)] = item.isExpanded()
+
+    def apply_filter(self, *_):
+        text = self.filter.text().strip().lower()
+
+        def visit(item, inherited):
+            hit = inherited or text in item.text(0).lower()
+            below = [visit(item.child(i), hit and item.data(0, KIND) not in ("doc", "body")) for i in range(item.childCount())]
+            keep = (hit and item.data(0, KIND) != "bar") or any(below)
+            item.setHidden(bool(text) and not keep)
+            if text and any(below):
+                item.setExpanded(True)
+            return keep
+        for i in range(self.tree.topLevelItemCount()):
+            visit(self.tree.topLevelItem(i), False)
+        if not text and getattr(self, "filtered", False):
+            self.schedule()                    # restores what was expanded before
+        self.filtered = bool(text)
+
+    # selection --------------------------------------------------------------
+    def selection_to_freecad(self):
+        if self.busy:
+            return
+        doc = self.doc()
+        self.busy = True
+        try:
+            Gui.Selection.clearSelection()
+            for item in self.tree.selectedItems():
+                obj = self.object(item)
+                if not obj or item.data(0, KIND) in ("bar", "material"):
+                    continue
+                path = getattr(obj, "Parents", None)
+                if path:                       # selects through the containing part or body
+                    Gui.Selection.addSelection(doc.Name, path[0][0].Name, path[0][1])
+                else:
+                    Gui.Selection.addSelection(doc.Name, obj.Name)
+        finally:
+            self.busy = False
+
+    def selection_from_freecad(self):
+        if self.busy:
+            return
+        chosen = {s.ObjectName for s in Gui.Selection.getSelectionEx()}
+        self.busy = True
+        try:
+            first = None
+            for item in self.items():
+                on = item.data(0, NAME) in chosen and item.data(0, KIND) not in ("bar", "material")
+                if item.isSelected() != on:
+                    item.setSelected(on)
+                    first = first or (item if on else None)
+            if first:
+                self.tree.scrollToItem(first)
+        finally:
+            self.busy = False
+
+    # actions ----------------------------------------------------------------
+    def clicked(self, item, column):
+        obj = self.object(item)
+        if column == 1 and obj and not item.icon(1).isNull():
+            self.toggle_visibility(obj)
+
+    @staticmethod
+    def toggle_visibility(obj):
+        show = not is_shown(obj)
+        origin = origin_of(obj) if is_a(obj, "App::DatumElement") else None
+        if show and origin and not origin.Visibility:
+            for o in origin.OriginFeatures:    # show this one, not the whole origin
+                o.Visibility = False
+            origin.Visibility = True
+        obj.Visibility = show
+
+    def edit(self, item, column=0):
+        obj, kind = self.object(item), item.data(0, KIND)
+        if column == 1 or not obj or kind == "bar":
+            return
+        if kind == "material":
+            return self.command("Std_SetMaterial", obj)
+        if kind != "plane":
+            try:
+                obj.ViewObject.doubleClicked()
+            except Exception:
+                Gui.ActiveDocument.setEdit(obj)
+
+    def renamed(self, item, column):
+        obj = self.object(item)
+        if self.busy or column or not obj:
+            return
+        text = item.text(0).replace("(-) ", "").replace("⚠ ", "").strip()
+        if text and text != obj.Label:
+            obj.Document.openTransaction("Rename")
+            obj.Label = text
+            obj.Document.commitTransaction()
+        self.schedule()
+
+    @staticmethod
+    def command(name, obj=None):
+        if obj:
+            Gui.Selection.clearSelection()
+            Gui.Selection.addSelection(obj)
+        Gui.runCommand(name)
+
+    def roll(self, body, name):
+        doc = self.doc()
+        roll_to(doc.getObject(body), doc.getObject(name) if name else None)
+
+    def menu(self, pos):
+        item = self.tree.itemAt(pos)
+        obj = self.object(item)
+        if not obj or item.data(0, KIND) == "bar":
+            return
+        kind = item.data(0, KIND)
+        m = QtWidgets.QMenu(self)
+        if kind == "material":
+            m.addAction("Edit Material", lambda: self.command("Std_SetMaterial", obj))
+        else:
+            sketch = next((c for c in claimed(obj) if is_a(c, "Sketcher::SketchObject")), None)
+            if kind == "plane":
+                m.addAction("New Sketch", lambda: self.command("PartDesign_NewSketch", obj))
+            elif kind == "body":
+                m.addAction("Activate Body", lambda: self.edit(item))
+            else:
+                is_sketch = is_a(obj, "Sketcher::SketchObject")
+                m.addAction("Edit Sketch" if is_sketch else "Edit Feature", lambda: self.edit(item))
+            if sketch and kind == "step":
+                m.addAction("Edit Sketch", lambda: sketch.ViewObject.doubleClicked())
+            m.addSeparator()
+            m.addAction("Hide" if is_shown(obj) else "Show", lambda: self.toggle_visibility(obj))
+            if hasattr(obj, "Suppressed") and kind == "step":
+                m.addAction("Unsuppress" if obj.Suppressed else "Suppress", lambda: self.suppress(obj))
+            if kind == "step":
+                body = next((b for b in obj.InList if is_a(b, "PartDesign::Body") and obj in b.Group), None)
+                if body:
+                    busy = bool(Gui.Control.activeDialog())
+                    steps = [o for o in body.Group if is_solid_step(o)]
+                    m.addSeparator()
+                    a = m.addAction("Roll to Here", lambda: roll_to(body, obj))
+                    a.setEnabled(body.Tip != obj and not busy)
+                    a = m.addAction("Roll to End", lambda: roll_to(body, steps[-1]))
+                    a.setEnabled(body.Tip != steps[-1] and not busy)
+            m.addSeparator()
+            m.addAction("Zoom to Selection", lambda: Gui.runCommand("Std_ViewFitSelection"))
+            m.addAction("Normal To", lambda: Gui.runCommand("Std_AlignToSelection"))
+            if kind != "plane":
+                m.addAction("Appearance", lambda: self.command("Std_SetAppearance", obj))
+                m.addSeparator()
+                if item.flags() & Qt.ItemIsEditable:
+                    m.addAction("Rename", lambda: self.tree.editItem(item, 0))
+                m.addAction("Delete", lambda: Gui.runCommand("Std_Delete"))
+        m.popup(self.tree.viewport().mapToGlobal(pos))
+        m.aboutToHide.connect(lambda: QtCore.QTimer.singleShot(0, m.deleteLater))
+        self.open_menu = m
+
+    @staticmethod
+    def suppress(obj):
+        obj.Document.openTransaction("Suppress")
+        obj.Suppressed = not obj.Suppressed
+        obj.Document.recompute()
+        obj.Document.commitTransaction()
+
+
+class Watcher:
+    """Listens to documents and the selection and asks the tree to catch up."""
+
+    def __init__(self, tree):
+        self.tree = tree
+
+    def slotCreatedObject(self, obj): self.tree.schedule()
+    def slotDeletedObject(self, obj): self.tree.schedule()
+    def slotRecomputedDocument(self, doc): self.tree.schedule()
+    def slotActivateDocument(self, doc): self.tree.schedule()
+    def slotDeletedDocument(self, doc): self.tree.schedule()
+    def slotRelabelDocument(self, doc): self.tree.schedule()
+    def slotUndoDocument(self, doc): self.tree.schedule()
+    def slotRedoDocument(self, doc): self.tree.schedule()
+
+    def slotChangedObject(self, obj, prop):
+        if prop in WATCHED:
+            self.tree.schedule()
+
+    def addSelection(self, *_): self.tree.select_timer.start()
+    def removeSelection(self, *_): self.tree.select_timer.start()
+    def setSelection(self, *_): self.tree.select_timer.start()
+    def clearSelection(self, *_): self.tree.select_timer.start()
+
+
+_panel = None
+_watcher = None
+
+
+def native_tree():
+    found = [w for w in Gui.getMainWindow().findChildren(QtWidgets.QWidget)
+             if w.metaObject().className() == "Gui::TreePanel"]
+    return next((w for w in found if w.isVisible()), found[0] if found else None)
+
+
+def lost():
+    """FreeCAD deleted the panel that held the tree."""
+    try:
+        return _panel is not None and _panel.parentWidget() is None
+    except RuntimeError:
+        return True
+
+
+def has_properties():
+    return bool(_panel and not lost() and _panel.properties)
+
+
+def set_properties(on):
+    if _panel and not lost():
+        _panel.take_properties() if on else _panel.return_properties()
+
+
+def install():
+    global _panel
+    native = native_tree()
+    if not native:
+        return False
+    host = native.parentWidget()
+    _panel = FeatureTree(native)
+    if isinstance(host, QtWidgets.QSplitter):  # the combined Model panel
+        sizes = host.sizes()
+        at = host.indexOf(native)
+        host.insertWidget(at, _panel)
+        _panel.native_sizes = list(sizes)
+        rest = [round(sum(sizes) * 0.35 / max(len(sizes) - 1, 1))] * len(sizes)
+        rest[at] = 0
+        rest.insert(at, round(sum(sizes) * 0.65))
+        native.hide()
+        host.setSizes(rest)
+    else:                                      # a separate Tree View panel
+        host.layout().addWidget(_panel, 0, 0)
+        native.hide()
+    return True
+
+
+def update():
+    """Show the feature tree when it is wanted and a Blueslate theme is active."""
+    global _panel, _watcher
+    theme = App.ParamGet("User parameter:BaseApp/Preferences/MainWindow").GetString("Theme", "")
+    on = theme.startswith("Blueslate ") and PARAM.GetBool("FeatureTree", True)
+    if _panel and lost():
+        forget()
+    if on and not _panel:
+        if not install():
+            return
+        _watcher = Watcher(_panel)
+        App.addDocumentObserver(_watcher)
+        Gui.Selection.addObserver(_watcher)
+        _panel.schedule()
+        rearrange()
+    elif not on and _panel:
+        _panel.return_properties()
+        host = _panel.parentWidget()
+        _panel.native.show()
+        if isinstance(host, QtWidgets.QSplitter):
+            sizes = _panel.native_sizes
+            sizes.insert(host.indexOf(_panel), 0)
+            host.setSizes(sizes)
+        _panel.hide()
+        _panel.deleteLater()
+        forget()
+        rearrange()
+    elif _panel:
+        _panel.schedule()                      # the theme's colours may have changed
+
+
+def forget():
+    global _panel, _watcher
+    if _watcher:
+        App.removeDocumentObserver(_watcher)
+        Gui.Selection.removeObserver(_watcher)
+    _panel = _watcher = None
+
+
+def rearrange():
+    import blueslate_panels
+    if blueslate_panels._panels:
+        blueslate_panels._panels.reset()
+
+
+def set_wanted(on):
+    PARAM.SetBool("FeatureTree", bool(on))
+    try:
+        for a in Gui.Command.get("Blueslate_ToggleFeatureTree").getAction():
+            a.setChecked(bool(on))
+    except Exception:
+        pass
+    QtCore.QTimer.singleShot(0, update)
+
+
+class ToggleFeatureTree:
+    def GetResources(self):
+        return {"MenuText": "Feature Tree", "ToolTip": "Shows the Blueslate feature tree instead of FreeCAD's own",
+                "Checkable": PARAM.GetBool("FeatureTree", True)}
+
+    def IsActive(self):
+        return True
+
+    def Activated(self, state=0):
+        set_wanted(state)
+
+
+class MenuEntry:
+    def modifyMenuBar(self):
+        return [{"insert": "Blueslate_ToggleFeatureTree", "menuItem": "Std_DockViewMenu", "after": ""}]
+
+
+def register():
+    Gui.addCommand("Blueslate_ToggleFeatureTree", ToggleFeatureTree())
+    Gui.addWorkbenchManipulator(MenuEntry())
+    QtCore.QTimer.singleShot(0, update)

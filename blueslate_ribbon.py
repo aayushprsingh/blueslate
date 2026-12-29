@@ -1,0 +1,502 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Ribbon layout for FreeCAD, built from the active workbench's own toolbars.
+
+The original toolbars are never hidden or edited, only squeezed to zero size, so FreeCAD keeps
+controlling which ones apply (for example while a sketch is open) and turning this off is lossless.
+"""
+import FreeCAD as App
+import FreeCADGui as Gui
+from PySide import QtCore, QtGui, QtWidgets
+
+Qt = QtCore.Qt
+PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
+QUICK = ("File", "Edit", "Clipboard")          # small buttons left of the tabs
+IGNORED = ("Workbench", "Help")                # replaced by the tabs, or already in the menu
+LAST = ("View", "Individual Views", "Structure", "Macro")
+DEFAULT_TABS = "PartDesignWorkbench,SketcherWorkbench,PartWorkbench,AssemblyWorkbench,DraftWorkbench,TechDrawWorkbench,BIMWorkbench,CAMWorkbench"
+ROW = 64                                       # height of a group's buttons
+UNLIMITED = 16777215
+
+
+def clean(text):
+    return text.replace("&", "").rstrip(".… ").strip()
+
+
+def two_lines(text):
+    """Split a label at the space that gives the narrowest result."""
+    if len(text) <= 10 or " " not in text:
+        return text
+    cuts = [i for i, c in enumerate(text) if c == " "]
+    cut = min(cuts, key=lambda i: max(i, len(text) - i - 1))
+    return text[:cut] + "\n" + text[cut + 1:]
+
+
+class CommandButton(QtWidgets.QToolButton):
+    """Mirrors a FreeCAD action, with its own label and size."""
+
+    def __init__(self, action, menu, large, parent=None):
+        super().__init__(parent)
+        self.action, self.large = action, large
+        self.setObjectName("RibbonLarge" if large else "RibbonSmall")
+        self.setAutoRaise(True)
+        self.setFocusPolicy(Qt.NoFocus)
+        self.setIconSize(QtCore.QSize(28, 28) if large else QtCore.QSize(20, 20))
+        self.setToolButtonStyle(Qt.ToolButtonTextUnderIcon if large else Qt.ToolButtonIconOnly)
+        if menu:
+            self.setMenu(menu)
+            self.setPopupMode(QtWidgets.QToolButton.MenuButtonPopup)
+        if large:
+            self.setFixedHeight(ROW)
+        self.clicked.connect(self.run)
+        action.changed.connect(self.sync)
+        self.sync()
+
+    def run(self):
+        self.action.trigger()
+        self.sync()
+
+    def sync(self):
+        try:
+            a = self.action
+            self.setIcon(a.icon())
+            self.setEnabled(a.isEnabled())
+            self.setCheckable(a.isCheckable())
+            self.setChecked(a.isChecked())
+            self.setToolTip(a.toolTip())
+            if self.large:
+                self.setText(two_lines(clean(a.text())))
+        except RuntimeError:                   # the action was deleted with its workbench
+            self.setEnabled(False)
+
+
+class Group(QtWidgets.QFrame):
+    """One toolbar as a labelled group that can shrink in four steps."""
+
+    LEVELS = (6, 3, 0, None)                   # number of large buttons; None is a single drop-down
+
+    def __init__(self, title, entries, parent):
+        super().__init__(parent)
+        self.setObjectName("RibbonGroup")
+        self.title, self.entries, self.level = title, entries, -1
+        box = QtWidgets.QVBoxLayout(self)
+        box.setContentsMargins(6, 2, 6, 2)
+        box.setSpacing(0)
+        self.pages = [self.page(n) for n in self.LEVELS]
+        for p in self.pages:
+            box.addWidget(p)
+            p.hide()
+        self.label = QtWidgets.QLabel(title, self)
+        self.label.setObjectName("RibbonGroupLabel")
+        self.label.setAlignment(Qt.AlignCenter)
+        self.label.setToolTip(title)
+        self.label.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Fixed)
+        box.addWidget(self.label)
+
+    def page(self, count):
+        w = QtWidgets.QWidget(self)
+        w.setObjectName("RibbonPage")
+        w.setFixedHeight(ROW)
+        row = QtWidgets.QHBoxLayout(w)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(1)
+        if count is None:
+            b = QtWidgets.QToolButton(w)
+            b.setObjectName("RibbonLarge")
+            b.setAutoRaise(True)
+            b.setFixedHeight(ROW)
+            b.setIconSize(QtCore.QSize(28, 28))
+            b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+            b.setPopupMode(QtWidgets.QToolButton.InstantPopup)
+            b.setIcon(self.entries[0][0].icon())
+            b.setText(two_lines(self.title))
+            menu = QtWidgets.QMenu(b)
+            for action, sub in self.entries:
+                if sub:
+                    m = menu.addMenu(action.icon(), clean(action.text()))
+                    m.addActions(sub.actions())
+                else:
+                    menu.addAction(action)
+            b.setMenu(menu)
+            row.addWidget(b)
+            return w
+        # a remainder of one or two reads better as large buttons
+        if count and len(self.entries) - count <= 1:
+            count = len(self.entries)
+        for action, menu in self.entries[:count]:
+            row.addWidget(CommandButton(action, menu, True, w))
+        rest = self.entries[count:]
+        if rest:
+            grid = QtWidgets.QGridLayout()
+            grid.setContentsMargins(0, 2, 0, 2)
+            grid.setSpacing(1)
+            half = (len(rest) + 1) // 2
+            for i, (action, menu) in enumerate(rest):
+                grid.addWidget(CommandButton(action, menu, False, w), i // half, i % half)
+            row.addLayout(grid)
+        return w
+
+    def width_at(self, level):
+        page = self.pages[level]
+        for c in page.findChildren(QtWidgets.QWidget):
+            c.ensurePolished()
+        page.layout().invalidate()
+        return max(page.sizeHint().width(), 56) + 13
+
+    def set_level(self, level):
+        if level != self.level:
+            self.level = level
+            for i, p in enumerate(self.pages):
+                p.setVisible(i == level)
+            self.setFixedWidth(self.width_at(level))
+            self.elide()
+
+    def elide(self):
+        # a drop-down already shows the name on its button
+        text = "" if self.LEVELS[self.level] is None else self.title
+        room = self.width() - 14
+        self.label.ensurePolished()
+        self.label.setText(self.label.fontMetrics().elidedText(text, Qt.ElideRight, room))
+
+
+class Groups(QtWidgets.QWidget):
+    """The row of groups. Shrinks them from the right when space runs out."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setObjectName("RibbonGroups")
+        self.row = QtWidgets.QHBoxLayout(self)
+        self.row.setContentsMargins(0, 0, 0, 0)
+        self.row.setSpacing(0)
+        self.groups, self.widths = [], []
+        self.setMinimumWidth(100)
+        self.setFixedHeight(ROW + 24)
+        self.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Fixed)
+
+    def fill(self, specs):
+        while self.row.count():
+            item = self.row.takeAt(0)
+            if item.widget():
+                item.widget().hide()
+                item.widget().deleteLater()
+        self.groups = [Group(t, e, self) for t, e in specs]
+        for g in self.groups:
+            self.row.addWidget(g)
+        self.row.addStretch(1)
+        self.widths = [[g.width_at(i) for i in range(len(Group.LEVELS))] for g in self.groups]
+        self.fit()
+
+    def fit(self):
+        levels = [0] * len(self.groups)
+        total = lambda: sum(w[l] for w, l in zip(self.widths, levels))
+        for level in range(1, len(Group.LEVELS)):
+            for i in reversed(range(len(levels))):
+                if total() <= self.width():
+                    break
+                if self.widths[i][level] < self.widths[i][levels[i]]:
+                    levels[i] = level
+        for g, l in zip(self.groups, levels):
+            g.set_level(l)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.fit()
+
+
+class CommandSearch(QtWidgets.QLineEdit):
+    """Finds and runs any loaded command, or opens a workbench."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setObjectName("RibbonSearch")
+        self.setPlaceholderText("Search commands  Ctrl+K")
+        self.setClearButtonEnabled(True)
+        self.setFixedWidth(220)
+        self.model = QtGui.QStandardItemModel(self)
+        c = QtWidgets.QCompleter(self.model, self)
+        c.setFilterMode(Qt.MatchContains)
+        c.setCaseSensitivity(Qt.CaseInsensitive)
+        c.setMaxVisibleItems(12)
+        c.popup().setMinimumWidth(340)
+        c.activated[QtCore.QModelIndex].connect(self.picked)
+        self.setCompleter(c)
+        self.returnPressed.connect(self.first)
+
+    def focusInEvent(self, event):
+        if event.reason() != Qt.PopupFocusReason:
+            self.reload()
+        super().focusInEvent(event)
+
+    def reload(self):
+        self.model.clear()
+        rows = []
+        for key, wb in Gui.listWorkbenches().items():
+            if key != "NoneWorkbench":
+                rows.append(("Open workbench: " + getattr(wb, "MenuText", key), "wb:" + key, True))
+        for name in Gui.listCommands():
+            try:
+                cmd = Gui.Command.get(name)
+                # Read the state FreeCAD already keeps on the action. Calling isActive() on every
+                # command crashes FreeCAD 26.3.
+                actions = cmd.getAction()
+                text = clean(cmd.getInfo()["menuText"])
+                if text and actions:
+                    rows.append((f"{text}   ({name.split('_')[0]})", "cmd:" + name, actions[0].isEnabled()))
+            except Exception:
+                continue
+        for text, key, active in sorted(rows, key=lambda r: (not r[2], r[0].lower())):
+            item = QtGui.QStandardItem(text)
+            item.setData(key, Qt.UserRole)
+            item.setEnabled(bool(active))
+            self.model.appendRow(item)
+
+    def first(self):
+        index = self.completer().popup().currentIndex()
+        if not index.isValid():
+            index = self.completer().completionModel().index(0, 0)
+        if self.text() and index.isValid() and index.flags() & Qt.ItemIsEnabled:
+            self.picked(index)
+
+    def picked(self, index):
+        key = index.data(Qt.UserRole)
+        QtCore.QTimer.singleShot(0, lambda: self.run(key))
+
+    def run(self, key):
+        if not self.text():                    # Return and the popup can both report one pick
+            return
+        self.clear()
+        self.clearFocus()
+        kind, name = key.split(":", 1)
+        Gui.activateWorkbench(name) if kind == "wb" else Gui.runCommand(name)
+
+
+class Ribbon(QtCore.QObject):
+    def __init__(self):
+        self.mw = Gui.getMainWindow()
+        super().__init__(self.mw)
+        self.bar = None
+        self.watched = []
+        self.timer = QtCore.QTimer(self, singleShot=True, interval=30)
+        self.timer.timeout.connect(self.refresh)
+        self.mw.workbenchActivated.connect(self.on_workbench)
+
+    # switching on and off ---------------------------------------------------
+    def set_active(self, on):
+        if on and not self.bar:
+            self.build()
+            self.refresh()
+        elif not on and self.bar:
+            for tb in self.watched:
+                try:
+                    tb.removeEventFilter(self)
+                    tb.setMaximumSize(UNLIMITED, UNLIMITED)
+                except RuntimeError:
+                    pass
+            self.watched = []
+            self.mw.removeToolBar(self.bar)
+            self.bar.deleteLater()
+            self.bar = None
+            self.set_document_tabs(QtWidgets.QTabWidget.South)
+
+    def set_document_tabs(self, side):
+        mdi = self.mw.findChild(QtWidgets.QMdiArea)
+        if mdi:
+            mdi.setTabPosition(side)
+
+    def place_document_tabs(self):
+        """Above the view, unless a panel floating at the left or top would cover them."""
+        covered = any(w.metaObject().className() == "Gui::OverlayTabWidget" and w.count()
+                      and w.objectName() in ("OverlayLeft", "OverlayTop")
+                      for w in self.mw.findChildren(QtWidgets.QTabWidget))
+        side = QtWidgets.QTabWidget.South if covered else QtWidgets.QTabWidget.North
+        mdi = self.mw.findChild(QtWidgets.QMdiArea)
+        if mdi and mdi.tabPosition() != side:
+            mdi.setTabPosition(side)
+
+    def build(self):
+        self.bar = QtWidgets.QToolBar("Ribbon", self.mw)
+        self.bar.setObjectName("BlueslateRibbon")
+        self.bar.setMovable(False)
+        self.bar.setContextMenuPolicy(Qt.PreventContextMenu)
+        self.bar.toggleViewAction().setVisible(False)
+        body = QtWidgets.QWidget(self.bar)
+        body.setObjectName("RibbonBody")
+        body.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed)
+        col = QtWidgets.QVBoxLayout(body)
+        col.setContentsMargins(4, 2, 6, 2)
+        col.setSpacing(2)
+        top = QtWidgets.QHBoxLayout()
+        top.setSpacing(4)
+        self.quick = QtWidgets.QHBoxLayout()
+        self.quick.setSpacing(1)
+        top.addLayout(self.quick)
+        self.tabs = QtWidgets.QTabBar(body)
+        self.tabs.setObjectName("RibbonTabs")
+        self.tabs.setDrawBase(False)
+        self.tabs.setExpanding(False)
+        self.tabs.setUsesScrollButtons(True)
+        self.tabs.setFocusPolicy(Qt.NoFocus)
+        self.tabs.setSizePolicy(QtWidgets.QSizePolicy.Maximum, QtWidgets.QSizePolicy.Fixed)
+        self.tabs.tabBarClicked.connect(self.open_tab)
+        top.addWidget(self.tabs)
+        more = QtWidgets.QToolButton(body)
+        more.setObjectName("RibbonMore")
+        more.setText("More")
+        more.setToolTip("All workbenches")
+        more.setAutoRaise(True)
+        more.setPopupMode(QtWidgets.QToolButton.InstantPopup)
+        self.more_menu = QtWidgets.QMenu(more)
+        self.more_menu.aboutToShow.connect(self.fill_more)
+        more.setMenu(self.more_menu)
+        top.addWidget(more)
+        top.addStretch(1)
+        self.search = CommandSearch(body)
+        top.addWidget(self.search)
+        shortcut = QtGui.QShortcut(QtGui.QKeySequence("Ctrl+K"), self.bar)
+        shortcut.activated.connect(lambda: self.search.setFocus(Qt.ShortcutFocusReason))
+        self.groups = Groups(body)
+        col.addLayout(top)
+        col.addWidget(self.groups)
+        self.bar.addWidget(body)
+        first = next((t for t in self.native()), None)
+        if first:
+            self.mw.insertToolBar(first, self.bar)
+            self.mw.insertToolBarBreak(first)
+        else:
+            self.mw.addToolBar(Qt.TopToolBarArea, self.bar)
+        self.bar.show()
+        self.place_document_tabs()
+
+    # content ----------------------------------------------------------------
+    def native(self):
+        """FreeCAD's toolbars along the top edge. Ones the user moved elsewhere stay as they are."""
+        return [t for t in self.mw.findChildren(QtWidgets.QToolBar, options=Qt.FindDirectChildrenOnly)
+                if t is not self.bar and t.objectName() and not t.isFloating()
+                and self.mw.toolBarArea(t) == Qt.TopToolBarArea]
+
+    def on_workbench(self, *_):
+        if self.bar:
+            self.timer.start()
+
+    def eventFilter(self, obj, event):
+        if event.type() in (QtCore.QEvent.ShowToParent, QtCore.QEvent.HideToParent,
+                            QtCore.QEvent.ActionAdded, QtCore.QEvent.ActionRemoved):
+            self.timer.start()
+        return False
+
+    @staticmethod
+    def has_widgets(tb):
+        """Toolbars holding fields or custom buttons (the Draft tray) can't be mirrored: keep them."""
+        return tb.objectName() not in IGNORED and any(
+            isinstance(a, QtWidgets.QWidgetAction) and a.isVisible() for a in tb.actions())
+
+    @staticmethod
+    def entries(tb):
+        found = []
+        for a in tb.actions():
+            w = tb.widgetForAction(a)
+            if a.isSeparator() or not a.isVisible() or not isinstance(w, QtWidgets.QToolButton):
+                continue
+            found.append((a, w.menu()))
+        return found
+
+    def refresh(self):
+        if not self.bar:
+            return
+        wb = Gui.activeWorkbench()
+        name = getattr(wb, "MenuText", "")
+        bars = self.native()
+        for tb in bars:
+            if tb not in self.watched:
+                tb.installEventFilter(self)
+                self.watched.append(tb)
+            size = UNLIMITED if self.has_widgets(tb) else 0
+            if tb.maximumHeight() != size:
+                tb.setMaximumSize(size, size)
+        shown = {tb.objectName(): tb for tb in bars if not tb.isHidden() and not self.has_widgets(tb)}
+        while self.quick.count():
+            w = self.quick.takeAt(0).widget()
+            w.hide()
+            w.deleteLater()
+        for key in QUICK:
+            if key in shown:
+                for action, menu in self.entries(shown[key]):
+                    self.quick.addWidget(CommandButton(action, menu, False, self.bar))
+        order = [k for k in shown if k not in QUICK + IGNORED + LAST] + [k for k in LAST if k in shown]
+        specs = []
+        for key in order:
+            entries = self.entries(shown[key])
+            if entries:
+                title = shown[key].windowTitle()
+                for word in (name, "Part Design", "Features"):
+                    short = title.replace(word, "").strip()
+                    title = short or title
+                specs.append((title, entries))
+        self.groups.fill(specs)
+        self.fill_tabs()
+
+    def workbenches(self):
+        off = App.ParamGet("User parameter:BaseApp/Preferences/Workbenches").GetString("Disabled", "").split(",")
+        return {k: getattr(w, "MenuText", k) for k, w in Gui.listWorkbenches().items()
+                if k != "NoneWorkbench" and k not in off}
+
+    def fill_tabs(self):
+        names = self.workbenches()
+        active = Gui.activeWorkbench().name()
+        keys = [k for k in PARAM.GetString("Tabs", DEFAULT_TABS).split(",") if k in names]
+        if active in names and active not in keys:
+            keys.append(active)
+        if keys != [self.tabs.tabData(i) for i in range(self.tabs.count())]:
+            while self.tabs.count():
+                self.tabs.removeTab(0)
+            for k in keys:
+                self.tabs.setTabData(self.tabs.addTab(names[k]), k)
+        if active in keys:
+            self.tabs.setCurrentIndex(keys.index(active))
+
+    def fill_more(self):
+        self.more_menu.clear()
+        for key, text in sorted(self.workbenches().items(), key=lambda i: i[1].lower()):
+            self.more_menu.addAction(text).triggered.connect(lambda *_, k=key: Gui.activateWorkbench(k))
+
+    def open_tab(self, index):
+        if index >= 0:
+            key = self.tabs.tabData(index)
+            QtCore.QTimer.singleShot(0, lambda: Gui.activateWorkbench(key))
+
+
+class ToggleRibbon:
+    def GetResources(self):
+        return {"MenuText": "Ribbon", "ToolTip": "Shows the Blueslate ribbon instead of the toolbars",
+                "Checkable": PARAM.GetBool("Ribbon", True)}
+
+    def IsActive(self):
+        return True
+
+    def Activated(self, state=0):
+        PARAM.SetBool("Ribbon", bool(state))
+        update()
+
+
+class MenuEntry:
+    def modifyMenuBar(self):
+        return [{"insert": "Blueslate_ToggleRibbon", "menuItem": "Std_DockViewMenu", "after": ""}]
+
+
+_ribbon = None
+
+
+def update():
+    """Show the ribbon when it is wanted and a Blueslate theme is active."""
+    global _ribbon
+    theme = App.ParamGet("User parameter:BaseApp/Preferences/MainWindow").GetString("Theme", "")
+    on = theme.startswith("Blueslate ") and PARAM.GetBool("Ribbon", True)
+    if _ribbon is None and on:
+        _ribbon = Ribbon()
+    if _ribbon:
+        _ribbon.set_active(on)
+
+
+def register():
+    Gui.addCommand("Blueslate_ToggleRibbon", ToggleRibbon())
+    Gui.addWorkbenchManipulator(MenuEntry())
+    QtCore.QTimer.singleShot(0, update)

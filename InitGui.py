@@ -1,0 +1,74 @@
+"""Start the ribbon, feature tree and smooth zoom, and keep FreeCAD's icon folder in step with the active Blueslate theme.
+
+FreeCAD reads the icon folder at start-up, so icons change at the next restart.
+"""
+
+
+def _blueslate_setup():
+    import os
+    import FreeCAD as App
+    import FreeCADGui as Gui
+    from PySide import QtCore
+    import blueslate_ribbon
+    import blueslate_tree
+    import blueslate_zoom
+    import blueslate_panels
+
+    prefs = "User parameter:BaseApp/Preferences/"
+    window = App.ParamGet(prefs + "MainWindow")
+    icons = App.ParamGet(prefs + "Bitmaps/ExternalTheme")
+    saved = App.ParamGet(prefs + "Mod/Blueslate")
+    root = os.path.join(App.getUserAppDataDir(), "Mod", "Blueslate")
+
+    def sync():
+        """Return True when the icon setting had to change."""
+        theme = window.GetString("Theme", "")
+        folder = os.path.join(root, theme, "icons").replace("\\", "/")
+        path = icons.GetString("Path", "")
+        ours = saved.GetBool("Active", False)
+        if theme.startswith("Blueslate ") and os.path.isdir(folder):
+            if path == folder and icons.GetBool("Enabled", False):
+                return False
+            if not ours:
+                saved.SetString("PreviousPath", path)
+                saved.SetBool("PreviousEnabled", icons.GetBool("Enabled", False))
+                saved.SetBool("PreviousPreferExternal", icons.GetBool("PreferExternal", True))
+            saved.SetBool("Active", True)
+            icons.SetString("Path", folder)
+            icons.SetBool("PreferExternal", True)
+            icons.SetBool("Enabled", True)
+            return True
+        if ours:
+            icons.SetString("Path", saved.GetString("PreviousPath", ""))
+            icons.SetBool("Enabled", saved.GetBool("PreviousEnabled", False))
+            icons.SetBool("PreferExternal", saved.GetBool("PreviousPreferExternal", True))
+            saved.SetBool("Active", False)
+            return True
+        return False
+
+    def notify():
+        App.Console.PrintNotification("Blueslate", "Restart FreeCAD to switch the icons to the new theme.\n")
+
+    class ThemeObserver:
+        def onChange(self, group, name):
+            if name in ("Theme", b"Theme"):
+                if sync():
+                    notify()
+                QtCore.QTimer.singleShot(200, blueslate_ribbon.update)
+                QtCore.QTimer.singleShot(200, blueslate_tree.update)
+                QtCore.QTimer.singleShot(200, blueslate_zoom.update)
+                QtCore.QTimer.singleShot(250, blueslate_panels.update)
+
+    observer = ThemeObserver()
+    window.Attach(observer)
+    Gui._blueslate_theme_observer = (window, observer)  # keep both alive
+    if sync():
+        notify()
+    blueslate_ribbon.register()
+    blueslate_tree.register()
+    blueslate_zoom.register()
+    blueslate_panels.register()
+
+
+_blueslate_setup()
+del _blueslate_setup
