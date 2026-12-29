@@ -10,7 +10,7 @@ from harness import *  # noqa: E402, F403
 
 STOCK = "FreeCAD Light"
 SWITCHES = ("Blueslate_ToggleRibbon", "Blueslate_ToggleFeatureTree", "Blueslate_OnePanel", "Blueslate_FitFree",
-            "Blueslate_ZoomSettings", "Blueslate_ToggleShortcutBox")
+            "Blueslate_ZoomSettings", "Blueslate_ToggleShortcutBox", "Blueslate_ToggleSelectionToolbar")
 
 
 def toolbars():

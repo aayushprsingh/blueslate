@@ -58,10 +58,15 @@ def action_for(name, parent):
 
 def actions_for(kind, parent):
     names = [n.strip() for n in PARAM.GetString("Shortcuts" + kind, SETS[kind]).split(",")]
+    return [a for _, a in actions_of(names, parent)][:len(DIGITS)]
+
+
+def actions_of(names, parent):
+    """(name, action) of each command that exists."""
     if any(n.startswith("PartDesign_") and Gui.Command.get(n) is None for n in names):
         import PartDesignGui  # noqa: F401  its commands exist only once it is loaded
-    found = [action_for(n, parent) for n in names if n]
-    return [a for a in found if a][:len(DIGITS)]
+    found = [(n, action_for(n, parent)) for n in names if n]
+    return [(n, a) for n, a in found if a]
 
 
 class BoxButton(CommandButton):

@@ -25,8 +25,8 @@ To remove Blueslate, choose another theme, close FreeCAD and delete the folder.
 
 ## Features
 
-The ribbon, feature tree, shortcut box, compact mode, zoom and panel features can each be switched off in the **View**
-menu.
+The ribbon, feature tree, shortcut box, selection toolbar, compact mode, zoom and panel features can each be switched
+off in the **View** menu.
 
 ### Ribbon
 
@@ -51,6 +51,26 @@ Press `Shift+S` to open common commands at the pointer. They depend on what is o
 - Change the key or the commands in Tools > Edit parameters > BaseApp/Preferences/Mod/Blueslate. Add the text values
   `ShortcutKey`, for example `Ctrl+Shift+Y`, and `ShortcutsPart`, `ShortcutsSketch` or `ShortcutsAssembly`, for example
   `PartDesign_Pad,PartDesign_Pocket`. Each list can have up to 10 commands.
+
+### Selection toolbar
+
+Click a face, edge, plane or sketch in the 3D view, and its usual next commands appear beside the click.
+
+![Selection toolbar on a face](docs/images/selection-toolbar.png)
+
+| Selection | Commands |
+|---|---|
+| One flat face | New Sketch, Pad, Pocket, Hole, Normal To (Align to Selection), Appearance |
+| Edges, or other faces | Fillet, Chamfer, Measure |
+| Plane | New Sketch, Normal To, Hide |
+| Sketch | Edit Sketch, Pad, Pocket, Revolve |
+
+- It shows only what can work there. Hole needs a face with round holes, Pocket needs a solid, and objects outside a
+  body get no Part Design commands.
+- A command makes the clicked object's body the active one. Pad, Pocket and Revolve use the whole sketch, unless you
+  clicked a closed region.
+- It fades when the pointer moves away, and closes when you press a key, turn or zoom the view, or select something else.
+- It doesn't appear while a tool or a sketch is open, or for a selection made in the tree.
 
 ### Feature tree
 

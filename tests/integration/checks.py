@@ -124,3 +124,35 @@ def is_compact():
     large = [b for b in groups().findChildren(QtWidgets.QToolButton, "RibbonLarge") if b.isVisible()]
     check(names or not large, f"The ribbon is half compact: no names, but {len(large)} large buttons")
     return not names
+
+
+# selection toolbar ---------------------------------------------------------
+def bar():
+    return next((b for b in mw().findChildren(QtWidgets.QFrame, "SelectionBar") if b.isVisible()), None)
+
+
+def bar_commands():
+    return [b.command for b in bar().buttons] if bar() else []
+
+
+def drawn_point(point):
+    """Where a point of the model is drawn. getPointOnScreen is wrong in a view that is taller than wide."""
+    middle = QtCore.QPointF(port().width() / 2, port().height() / 2)
+    return middle + (screen_point(point) - middle) * min(1, port().width() / port().height())
+
+
+def pick(point, modifiers=Qt.NoModifier):
+    """Click a point of the model, as the user does. Return where that is in the view."""
+    pos = drawn_point(point).toPoint()
+    QtGui.QCursor.setPos(port().mapToGlobal(pos))
+    wait(150)
+    for step in (4, 0):                        # FreeCAD selects what it highlighted
+        QTest.mouseMove(port(), pos + QtCore.QPoint(step, 0))
+        wait(80)
+    QTest.mouseClick(port(), Qt.LeftButton, modifiers, pos)
+    return pos
+
+
+def run_button(command):
+    click(next(b for b in bar().buttons if b.command == command))
+    wait(1300)

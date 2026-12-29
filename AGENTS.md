@@ -1,8 +1,8 @@
 # Instructions for coding agents
 
 Blueslate is a FreeCAD 26.3 add-on: two themes, a recoloured icon set and Python code that adds a ribbon, a feature
-tree, a shortcut box, compact mode, smooth zoom and panel handling. It runs inside FreeCAD's own process, so a mistake
-here can crash the user's session and lose work. Prefer small, tested changes.
+tree, a shortcut box, a selection toolbar, compact mode, smooth zoom and panel handling. It runs inside FreeCAD's own
+process, so a mistake here can crash the user's session and lose work. Prefer small, tested changes.
 
 ## Layout
 
@@ -14,6 +14,7 @@ here can crash the user's session and lose work. Prefer small, tested changes.
 | `blueslate_tree.py` | Feature tree, rollback bar, Properties tab |
 | `blueslate_zoom.py` | Smooth zoom and drift to the view centre |
 | `blueslate_shortcuts.py` | Shortcut box: its key, its command sets and the palette |
+| `blueslate_selection.py` | Selection toolbar: which commands suit a selection, and when it opens and closes |
 | `blueslate_compact.py` | Compact mode: when it is on, and the width of floating panels |
 | `blueslate_panels.py` | One panel at a time, fitting the model beside floating panels |
 | `Blueslate Dark/`, `Blueslate Light/` | One theme each: `.cfg` (preferences), `parameters/*.yaml` (interface colours), `Blueslate.qss`, `icons/`, `blueslate_images/` |
@@ -63,6 +64,10 @@ the build. Everything else is maintained by hand. Commit a change in `tools/` to
   `dragMove` on its `OverlaySizeGrip`, and keep the earlier width yourself. Don't send the grip mouse events: FreeCAD
   passes them through a see-through panel when the pointer is over it.
 - The actions of a command group are on the group's command. `getAction()` of its members is empty.
+- Part Design's commands are enabled whenever a document is open. They show an error dialog if the selection is outside
+  the active body, so call `setActiveObject("pdbody", ...)` first.
+- A click on a sketch selects one edge or point. Pad then fails, so select the whole sketch first.
+- `getPointOnScreen` is wrong in a view that is taller than wide. `drawn_point` in `checks.py` corrects it.
 - Toolbars with custom widgets, such as Draft's tray, can't be mirrored in the ribbon and must stay visible.
 - A tab bar's width depends on the current tab, which is bold. Call `updateGeometry()` when it changes.
 - Setting the `Theme` preference changes only the interface. Apply the theme in Preferences to test 3D view colours.
