@@ -1,0 +1,37 @@
+# Changelog
+
+All notable changes to Blueslate are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0, any version may change behaviour.
+
+## [0.0.3] - 2026-12-29
+
+### Added
+
+- `AGENTS.md`, with instructions for coding agents, and this changelog.
+
+## [0.0.2] - 2026-12-29
+
+### Added
+
+- Screenshots in the README.
+
+### Fixed
+
+- Workbench tabs could be cut off in the ribbon even when there was room.
+- The Properties panel could draw over the feature tree after closing a tool.
+- Command search results were too close together.
+
+## [0.0.1] - 2026-12-29
+
+First release, for FreeCAD 26.3.
+
+### Added
+
+- Dark and light themes for the interface, 3D view, sketcher and Python editor.
+- 1,483 recoloured FreeCAD icons, and new icons for dialogs and message boxes.
+- Ribbon with workbench tabs, labelled tool groups that adapt to the window width, and command search (`Ctrl+K`).
+- Feature tree in build order, with sketches inside the features that use them and a rollback bar.
+- Smooth zoom, with an adjustable drift to the view centre when zooming out.
+- One panel at a time: a tool's Tasks panel replaces the tree, and properties are a tab.
+- Fit All, Fit Selection and window resizing keep the model beside floating panels.
