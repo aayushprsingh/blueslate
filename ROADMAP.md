@@ -7,13 +7,6 @@ Size: **S** is hours, **M** is a few days, **L** is longer.
 
 ## Later
 
-### 5. Reorder features by dragging (L)
-
-The feature tree can roll back but can't change the order of features.
-
-- Refuse a move that puts a feature before something it needs, and say why.
-- One undo step restores the old order. Test it well, because a mistake here changes the user's model.
-
 ### 6. Navigation cube in the theme's style (S)
 
 The cube only takes its base colour from the theme.
@@ -28,7 +21,7 @@ The icons are recoloured, so they keep FreeCAD's shapes.
 
 ### 8. One settings page (M)
 
-The View menu has five Blueslate entries, and more features would add more.
+The View menu has nine Blueslate entries, and more features would add more.
 
 - Put all options on one page, and keep only the switches people use often in the menu.
 

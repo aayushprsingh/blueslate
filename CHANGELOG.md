@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Reorder features by dragging them in the feature tree. Blueslate refuses a move that would put a feature before
+  something it needs, and says why. One undo restores the old order. View > Reorder by Dragging switches it off.
+
 ## [0.0.7] - 2026-12-29
 
 ### Fixed

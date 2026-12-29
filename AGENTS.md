@@ -1,8 +1,8 @@
 # Instructions for coding agents
 
 Blueslate is a FreeCAD 26.3 add-on: two themes, a recoloured icon set and Python code that adds a ribbon, a feature
-tree, a shortcut box, a selection toolbar, compact mode, smooth zoom and panel handling. It runs inside FreeCAD's own
-process, so a mistake here can crash the user's session and lose work. Prefer small, tested changes.
+tree, reordering by dragging, a shortcut box, a selection toolbar, compact mode, smooth zoom and panel handling. It runs
+inside FreeCAD's own process, so a mistake here can crash the user's session and lose work. Prefer small, tested changes.
 
 ## Layout
 
@@ -12,6 +12,7 @@ process, so a mistake here can crash the user's session and lose work. Prefer sm
 | `InitGui.py` | Entry point. Points FreeCAD at the theme's icons and starts the modules. |
 | `blueslate_ribbon.py` | Ribbon, workbench tabs, command search, position of the document tabs |
 | `blueslate_tree.py` | Feature tree, rollback bar, Properties tab |
+| `blueslate_reorder.py` | Moving a feature in its body: whether it is safe, the move, and undoing it. The tree does the dragging |
 | `blueslate_zoom.py` | Smooth zoom and drift to the view centre |
 | `blueslate_shortcuts.py` | Shortcut box: its key, its command sets and the palette |
 | `blueslate_selection.py` | Selection toolbar: which commands suit a selection, and when it opens and closes |
@@ -67,6 +68,11 @@ the build. Everything else is maintained by hand. Commit a change in `tools/` to
 - Part Design's commands are enabled whenever a document is open. They show an error dialog if the selection is outside
   the active body, so call `setActiveObject("pdbody", ...)` first.
 - A click on a sketch selects one edge or point. Pad then fails, so select the whole sketch first.
+- FreeCAD links a moved fillet to its new base by edge *name*, which can lose the edge or take another one. Find edges
+  and faces again by where they are, one feature at a time, and compare afterwards.
+- `recompute()` handles events, so timers run in the middle of a change. Don't rebuild a widget then.
+- A `QTreeWidgetItemIterator` that Python drops before its end crashes the next `clear()`. Walk through the children.
+- `Shape.BoundBox` depends on the mesh drawn on the screen. Compare shapes with `optimalBoundingBox(False)`.
 - `getPointOnScreen` is wrong in a view that is taller than wide. `screen_point` in `harness.py` corrects it.
 - Toolbars with custom widgets, such as Draft's tray, can't be mirrored in the ribbon and must stay visible.
 - A tab bar's width depends on the current tab, which is bold. Call `updateGeometry()` when it changes.
