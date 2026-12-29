@@ -6,6 +6,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.0.8] - 2026-12-29
+
 ### Added
 
 - Reorder features by dragging them in the feature tree. Blueslate refuses a move that would put a feature before
