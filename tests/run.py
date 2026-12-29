@@ -1,16 +1,243 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Run Blueslate's tests.
 
-python3 tests/run.py static    checks that need no FreeCAD
+python3 tests/run.py static                  checks that need no FreeCAD
+python3 tests/run.py integration             scenarios inside FreeCAD 26.3
+python3 tests/run.py integration -k zoom     only the scenarios whose name contains "zoom"
+
+Each scenario gets a new profile and its own FreeCAD process. Failed ones leave their log and
+screenshots in tests/output/.
 """
 import argparse
+import collections
+import json
+import os
 import pathlib
+import shutil
+import signal
+import subprocess
 import sys
+import tempfile
+import time
 import unittest
+import xml.etree.ElementTree as ET
 
 sys.dont_write_bytecode = True
 
 TESTS = pathlib.Path(__file__).resolve().parent
+ROOT = TESTS.parent
+OUTPUT = TESTS / "output"
+SCREEN = "-screen 0 1400x1100x24"
+TIMEOUT = 240                                  # seconds for one FreeCAD process
+MODULES = ("InitGui.py", "package.xml", "blueslate_ribbon.py", "blueslate_tree.py", "blueslate_zoom.py",
+           "blueslate_panels.py", "Blueslate Dark", "Blueslate Light", "resources")
+
+Scenario = collections.namedtuple("Scenario", "name script layout theme folder phases link move options")
+
+
+def scenario(name, script=None, layout="default", theme="Blueslate Dark", folder="Blueslate", phases=1,
+             link=False, move=None, **options):
+    return Scenario(name, script or name.split("[")[0], layout, theme, folder, phases, link, move, options)
+
+
+LAYOUTS = ("floating-combined", "floating-separate", "docked-combined", "docked-separate")
+SCENARIOS = [
+    scenario("theme", theme=None, phases=3),
+    scenario("folder[Blueslate]", theme=None, phases=2),
+    scenario("folder[Blueslate-0.0.2]", theme=None, folder="Blueslate-0.0.2", phases=2),
+    scenario("folder[my theme]", theme=None, folder="my theme", phases=2),
+    scenario("folder[symlink]", theme=None, link=True, phases=2),
+    scenario("folder_moved", script="folder", theme=None, phases=3, move="Blueslate-0.0.2", moved=True),
+    scenario("ribbon"),
+    *(scenario(f"workbench_tabs[{wb}]", workbench=wb + "Workbench") for wb in ("CAM", "Sketcher", "PartDesign")),
+    scenario("tree_structure"),
+    scenario("tree_actions", layout="floating-combined"),
+    *(scenario(f"tree_layouts[{x}]", layout=x) for x in LAYOUTS),
+    scenario("zoom_amount", layout="docked-combined"),
+    scenario("zoom_drift", layout="docked-combined"),
+    scenario("zoom_safety", layout="docked-combined"),
+    scenario("fit_panels", layout="floating-combined"),
+    scenario("fit_panels[light]", layout="floating-combined", theme="Blueslate Light"),
+    *(scenario(f"one_panel[{x}]", layout=x) for x in LAYOUTS),
+    scenario("reversible[floating-combined]", layout="floating-combined", theme=None),
+    scenario("reversible[docked-separate]", layout="docked-separate", theme=None),
+]
+
+
+# the profile ---------------------------------------------------------------
+def group(parent, path):
+    for name in path.split("/"):
+        found = next((g for g in parent.findall("FCParamGroup") if g.get("Name") == name), None)
+        parent = found if found is not None else ET.SubElement(parent, "FCParamGroup", Name=name)
+    return parent
+
+
+def put(root, path, name, value):
+    kind = {bool: "FCBool", int: "FCInt", float: "FCFloat", str: "FCText"}[type(value)]
+    node = ET.SubElement(group(root, path), kind, Name=name)
+    if kind == "FCText":
+        node.text = value
+    else:
+        node.set("Value", str(int(value) if kind == "FCBool" else value))
+
+
+def merge(into, source):
+    """Copy a theme's preferences in, as applying it in Preferences would."""
+    for node in source:
+        if node.tag == "FCParamGroup":
+            merge(group(into, node.get("Name")), node)
+        else:
+            into.append(node)
+
+
+def write_profile(profile, case):
+    top = ET.Element("FCParameters")
+    root = ET.SubElement(top, "FCParamGroup", Name="Root")
+    prefs = "BaseApp/Preferences/"
+    if case.theme:
+        merge(root, ET.parse(ROOT / case.theme / f"{case.theme}.cfg").getroot().find("FCParamGroup"))
+    put(root, prefs + "General", "AutoloadModule", case.options.get("workbench", "PartDesignWorkbench"))
+    put(root, prefs + "General", "ShowSplasher", False)
+    put(root, prefs + "Mod/BIM", "FirstTime", False)
+    put(root, prefs + "Mod/Start", "ShowOnStartup", False)
+    put(root, prefs + "Document", "AutoSaveEnabled", False)
+    if case.layout != "default":
+        where, panels = case.layout.split("-")
+        combined = panels == "combined"
+        put(root, prefs + "DockWindows/ComboView", "Enabled", combined)
+        put(root, prefs + "DockWindows/TreeView", "Enabled", not combined)
+        put(root, prefs + "DockWindows/PropertyView", "Enabled", not combined)
+        names = ("Model,Tasks," if combined else "Tree view,Property view,Tasks,") if where == "floating" else ""
+        for side, widgets in (("OverlayLeft", names), ("OverlayRight", "")):
+            path = "BaseApp/MainWindow/DockWindows/" + side
+            put(root, path, "Widgets", widgets)
+            put(root, path, "Width", 320)
+            put(root, path, "Sizes", ",".join(["300"] * widgets.count(",")))
+    ET.ElementTree(top).write(profile / "user.cfg", encoding="UTF-8", xml_declaration=True)
+
+
+def install(profile, case, addon):
+    """Put the add-on into the profile's Mod folder and return where it really is."""
+    target = profile / "Mod" / case.folder
+    real = profile / "clone" if case.link else target
+    real.mkdir(parents=True)
+    for name in MODULES:
+        source = addon / name
+        if source.is_dir():
+            shutil.copytree(source, real / name, ignore=shutil.ignore_patterns("__pycache__"))
+        elif source.is_file():
+            shutil.copy2(source, real / name)
+    if case.link:
+        target.parent.mkdir(exist_ok=True)
+        target.symlink_to(real, target_is_directory=True)
+    return real
+
+
+# running -------------------------------------------------------------------
+def command(args, script):
+    line = [args.freecad, str(script)]
+    if args.headless or not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        if not shutil.which("xvfb-run"):
+            sys.exit("There is no display and xvfb-run was not found.")
+        line = ["xvfb-run", "-a", "-s", SCREEN, *line]
+    return line
+
+
+def environment(args, profile, extra):
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("XDG_CONFIG", "XDG_DATA", "XDG_CACHE"))}
+    if args.headless:
+        env.pop("WAYLAND_DISPLAY", None)
+    env.update(FREECAD_USER_HOME=str(profile), HOME=str(profile), LIBGL_ALWAYS_SOFTWARE="1", QT_QPA_PLATFORM="xcb",
+               FREECAD_QT_QPA_PLATFORM="xcb",  # the AppImage ignores QT_QPA_PLATFORM
+               **extra)
+    return env
+
+
+def tracebacks(text):
+    """Python errors in FreeCAD's output, except the Addon Manager's in the conda package."""
+    return [block for block in text.split("Traceback")[1:] if "defusedxml" not in block[:1500]]
+
+
+def run_phase(args, case, profile, addon, phase):
+    """Run one FreeCAD process. Return why it failed, or None."""
+    result, log = profile / f"result{phase}.json", profile / f"log{phase}.txt"
+    result.unlink(missing_ok=True)
+    extra = dict(BLUESLATE_TESTS=str(TESTS / "integration"), BLUESLATE_RESULT=str(result),
+                 BLUESLATE_SHOTS=str(profile / "shots"), BLUESLATE_PHASE=str(phase), BLUESLATE_ADDON=str(addon),
+                 BLUESLATE_OPTIONS=json.dumps(dict(case.options, layout=case.layout, theme=case.theme)))
+    with open(log, "wb") as out:
+        process = subprocess.Popen(command(args, TESTS / "integration" / f"{case.script}.py"),
+                                   env=environment(args, profile, extra), stdout=out, stderr=subprocess.STDOUT,
+                                   cwd=profile, start_new_session=True)
+        try:
+            code = process.wait(TIMEOUT)
+        except subprocess.TimeoutExpired:
+            code = None
+        finally:
+            if process.poll() is None:         # xvfb-run, its server and FreeCAD
+                os.killpg(process.pid, signal.SIGKILL)
+                process.wait()
+    output = log.read_text(errors="replace")
+    if code is None:
+        return f"no end after {TIMEOUT} s"
+    if not result.is_file():
+        return f"no result; FreeCAD exited with {code}"
+    data = json.loads(result.read_text(encoding="utf-8"))
+    if data["error"]:
+        return data["error"]
+    if code:
+        return f"FreeCAD exited with {code}"
+    found = tracebacks(output) + tracebacks(data["console"])
+    if found:
+        return "Traceback in FreeCAD's output:" + found[0][:2000]
+    return None
+
+
+def run_scenario(args, case):
+    """Return why it failed, or None."""
+    with tempfile.TemporaryDirectory(prefix="blueslate-", ignore_cleanup_errors=True) as temp:
+        profile = pathlib.Path(temp)
+        (profile / "shots").mkdir()
+        write_profile(profile, case)
+        addon = install(profile, case, args.addon)
+        error = None
+        for phase in range(1, case.phases + 1):
+            if phase == 2 and case.move:       # the user renames the folder between two sessions
+                addon = addon.rename(addon.with_name(case.move))
+            error = run_phase(args, case, profile, addon, phase)
+            if error:
+                error = f"phase {phase}: {error}" if case.phases > 1 else error
+                break
+        if error or args.keep:
+            keep = OUTPUT / case.name
+            shutil.rmtree(keep, ignore_errors=True)
+            keep.mkdir(parents=True)
+            for f in [*profile.glob("log*.txt"), *profile.glob("result*.json"), profile / "user.cfg",
+                      *(profile / "shots").glob("*.png")]:
+                if f.is_file():
+                    shutil.copy2(f, keep / f.name)
+        return error
+
+
+def integration(args):
+    args.freecad = args.freecad or os.environ.get("FREECAD") or shutil.which("freecad") or shutil.which("FreeCAD")
+    if not args.freecad:
+        sys.exit("FreeCAD was not found. Pass --freecad PATH or set the FREECAD variable.")
+    cases = [c for c in SCENARIOS if not args.k or args.k in c.name]
+    if not cases:
+        sys.exit(f"No scenario contains {args.k!r}")
+    failed = []
+    for case in cases:
+        start = time.monotonic()
+        error = run_scenario(args, case)
+        print(f"{'FAIL' if error else 'ok':4}  {case.name}  ({time.monotonic() - start:.0f} s)", flush=True)
+        if error:
+            failed.append(case.name)
+            print("      " + error.strip().replace("\n", "\n      "), flush=True)
+    print(f"\n{len(cases) - len(failed)} of {len(cases)} scenarios passed")
+    if failed:
+        print(f"Logs and screenshots are in {OUTPUT}")
+    return not failed
 
 
 def static():
@@ -20,9 +247,14 @@ def static():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("group", choices=("static",))
-    parser.parse_args()
-    sys.exit(0 if static() else 1)
+    parser.add_argument("group", choices=("static", "integration"))
+    parser.add_argument("-k", help="only scenarios whose name contains this")
+    parser.add_argument("--freecad", help="the FreeCAD program (default: the FREECAD variable, then PATH)")
+    parser.add_argument("--addon", type=pathlib.Path, default=ROOT, help="test this copy of the add-on")
+    parser.add_argument("--headless", action="store_true", help="use xvfb-run even when there is a display")
+    parser.add_argument("--keep", action="store_true", help="keep logs and screenshots of passing scenarios too")
+    args = parser.parse_args()
+    sys.exit(0 if (static() if args.group == "static" else integration(args)) else 1)
 
 
 if __name__ == "__main__":
