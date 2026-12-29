@@ -252,9 +252,13 @@ def camera():
 
 
 def screen_point(vector):
-    """Where a point of the model is drawn, in the viewport's own pixels, y downwards."""
+    """Where a point of the model is drawn, in the viewport's own pixels, y downwards.
+
+    In a view that is taller than wide, FreeCAD draws the model smaller than getPointOnScreen says.
+    """
     x, y = view().getPointOnScreen(vector)[:2]
-    return QtCore.QPointF(x, port().height() - y)
+    middle = QtCore.QPointF(port().width() / 2, port().height() / 2)
+    return middle + (QtCore.QPointF(x, port().height() - y) - middle) * min(1, port().width() / port().height())
 
 
 def model_point(pos):

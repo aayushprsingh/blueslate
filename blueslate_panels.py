@@ -120,11 +120,12 @@ class Camera:
         m = re.search(r"\b" + field + r"((?:\s+" + NUMBER + r"){" + str(count) + r"})", self.text)
         return [float(v) for v in m.group(1).split()]
 
-    def per_pixel(self, height):
-        """World units per pixel at the focal plane, for a view this many pixels high."""
+    def per_pixel(self, port_size):
+        """World units per pixel at the focal plane. The camera's size covers the view's shorter side."""
+        side = min(port_size.width(), port_size.height())
         if self.ortho:
-            return self.size / height
-        return 2 * self.focal * math.tan(self.get("heightAngle", 1)[0] / 2) / height
+            return self.size / side
+        return 2 * self.focal * math.tan(self.get("heightAngle", 1)[0] / 2) / side
 
     def write(self, pos, size):
         def put(text, field, values, count):
@@ -139,13 +140,13 @@ def move_view(view, port_size, old, new_size, new):
     """Return (camera, position, size) that shows in `new` what `old` showed.
 
     old and new are free rectangles in views of port_size and new_size. The camera's size covers the
-    view's height H, so one pixel is u = size / H. Keeping the free area's shorter side showing the
-    same length needs u' = u * min(w, h) / min(w', h'), and size' = size * (u' H') / (u H).
+    view's shorter side S, so one pixel is u = size / S. Keeping the free area's shorter side showing
+    the same length needs u' = u * min(w, h) / min(w', h'), and size' = size * (u' S') / (u S).
     """
     cam = Camera(view)
-    u = cam.per_pixel(port_size.height())
+    u = cam.per_pixel(port_size)
     u2 = u * min(old.width(), old.height()) / min(new.width(), new.height())
-    size = cam.size * (u2 * new_size.height()) / (u * port_size.height())
+    size = cam.size * (u2 * min(new_size.width(), new_size.height())) / (u * min(port_size.width(), port_size.height()))
 
     def offset(rect, size):                    # from the view's centre, y upwards
         return (rect.x() + rect.width() / 2 - size.width() / 2, size.height() / 2 - rect.y() - rect.height() / 2)
@@ -326,8 +327,8 @@ class Panels(QtCore.QObject):
         if kind == QtCore.QEvent.Resize and port in self.known:
             self.resizing.add(port)
             self.settle.start()
-        elif kind in (QtCore.QEvent.Wheel, QtCore.QEvent.MouseButtonPress) and self.glide:
-            self.glide = None                  # the user takes over
+        elif kind in (QtCore.QEvent.Wheel, QtCore.QEvent.MouseButtonPress):
+            self.catch_up()                    # the user takes over, from where the view should be
         return False
 
     @staticmethod
@@ -356,6 +357,13 @@ class Panels(QtCore.QObject):
         """A panel is about to change its width: keep the model in the free area, as for a resize."""
         self.resizing.update(self.known)
         self.settle.start()
+
+    def catch_up(self):
+        """Do at once what is left of a move. Stopping halfway would leave the model out of place."""
+        if self.settle.isActive():
+            self.settle.stop()
+            self.resized()
+        self.finish()
 
     def resized(self):
         ports, self.resizing = self.resizing, set()

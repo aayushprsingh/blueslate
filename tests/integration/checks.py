@@ -81,6 +81,33 @@ class Runs:
         self.action.triggered.disconnect(self.add)
 
 
+# the camera ----------------------------------------------------------------
+def spin(after_step=None):
+    """Turn the view by a drag. Return whether it turned.
+
+    Which button turns depends on the navigation style. In Blender's it is the middle one alone.
+    """
+    style = view().getNavigationType()
+    view().setNavigationType("Gui::BlenderNavigationStyle")
+    before, start = view().getCameraOrientation(), port().rect().center() + QtCore.QPoint(150, 150)
+    QtGui.QCursor.setPos(port().mapToGlobal(start))
+    QTest.mouseMove(port(), start)             # FreeCAD measures the drag from the pointer's last place
+    wait(20)
+    QTest.mousePress(port(), Qt.MiddleButton, Qt.NoModifier, start)
+    for i in range(1, 11):
+        to = start + QtCore.QPoint(8 * i, 5 * i)
+        event = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(to), QtCore.QPointF(port().mapToGlobal(to)),
+                                  Qt.NoButton, Qt.MiddleButton, Qt.NoModifier)
+        QtWidgets.QApplication.sendEvent(port(), event)
+        wait(10)                               # FreeCAD ignores moves that come all at once
+        if after_step:
+            after_step()
+    turned = not view().getCameraOrientation().isSame(before, 1e-3)
+    QTest.mouseRelease(port(), Qt.MiddleButton, Qt.NoModifier, start + QtCore.QPoint(80, 50))
+    view().setNavigationType(style)
+    return turned
+
+
 # compact mode --------------------------------------------------------------
 def panel(side="OverlayLeft"):
     return mw().findChild(QtWidgets.QTabWidget, side)
@@ -135,15 +162,9 @@ def bar_commands():
     return [b.command for b in bar().buttons] if bar() else []
 
 
-def drawn_point(point):
-    """Where a point of the model is drawn. getPointOnScreen is wrong in a view that is taller than wide."""
-    middle = QtCore.QPointF(port().width() / 2, port().height() / 2)
-    return middle + (screen_point(point) - middle) * min(1, port().width() / port().height())
-
-
 def pick(point, modifiers=Qt.NoModifier):
     """Click a point of the model, as the user does. Return where that is in the view."""
-    pos = drawn_point(point).toPoint()
+    pos = screen_point(point).toPoint()
     QtGui.QCursor.setPos(port().mapToGlobal(pos))
     wait(150)
     for step in (4, 0):                        # FreeCAD selects what it highlighted

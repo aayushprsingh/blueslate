@@ -8,7 +8,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
-from checks import Runs, bar, bar_commands, drawn_point, pick  # noqa: E402
+from checks import Runs, bar, bar_commands, pick, spin  # noqa: E402
 
 V = App.Vector
 FACE, EDGE = V(-12, -10, 10), V(0, -15, 10)
@@ -45,20 +45,6 @@ def would_offer(when):
     check(blueslate_selection.Picked().commands(), f"There is nothing to offer {when}")
 
 
-def spin(button=Qt.MiddleButton):
-    """Turn the view as the Gesture style does, by a drag. Return whether the camera moved."""
-    before, start = view().getCamera(), port().rect().center() + QtCore.QPoint(150, 150)
-    QTest.mousePress(port(), button, Qt.NoModifier, start)
-    for i in range(1, 8):
-        to = start + QtCore.QPoint(8 * i, 5 * i)
-        event = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(to), QtCore.QPointF(port().mapToGlobal(to)),
-                                  Qt.NoButton, button, Qt.NoModifier)
-        QtWidgets.QApplication.sendEvent(port(), event)
-    moved = view().getCamera() != before
-    QTest.mouseRelease(port(), button, Qt.NoModifier, start + QtCore.QPoint(56, 35))
-    return moved
-
-
 def reset_view():
     view().viewIsometric()
     wait(600)
@@ -78,7 +64,7 @@ def check_place():
             free = blueslate_panels.free_rect(port()) & port().visibleRegion().boundingRect()
             view().setCamera(before)
             to = QtCore.QPointF(free.center()) + QtCore.QPointF(dx * free.width(), dy * free.height())
-            off, cam = drawn_point(FACE) - to, blueslate_panels.Camera(view())
+            off, cam = screen_point(FACE) - to, blueslate_panels.Camera(view())
             pixel = cam.size / min(port().width(), port().height())
             cam.write(cam.pos + cam.x * (off.x() * pixel) - cam.y * (off.y() * pixel), cam.size)
             wait(300)

@@ -7,6 +7,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
+from checks import spin  # noqa: E402
 
 
 def panel_edge():
@@ -16,7 +17,7 @@ def panel_edge():
     return port().mapFromGlobal(panel.mapToGlobal(QtCore.QPoint(panel.width(), 0))).x()
 
 
-def check_fit(when, body):
+def check_fit(when, body, whole=True):
     wait(900)
     wait_still()
     box = body.Shape.BoundBox
@@ -27,11 +28,13 @@ def check_fit(when, body):
     off = centre - free
     check(abs(off.x()) <= 2 and abs(off.y()) <= 2,
           f"{when}: the part's centre is {off.x():.1f}, {off.y():.1f} px from the free area's")
+    shot(when.replace(" ", "-"))
+    if not whole:
+        return
     corners = [screen_point(box.getPoint(i)) for i in range(8)]
     left, right = min(c.x() for c in corners), max(c.x() for c in corners)
     check(left > edge, f"{when}: the panel covers the part ({left:.0f} < {edge})")
-    check(right < port().width(), f"{when}: the part leaves the view")
-    shot(when.replace(" ", "-"))
+    check(right < port().width(), f"{when}: the part leaves the view ({right:.0f} > {port().width()})")
 
 
 def check_busy(body):
@@ -51,6 +54,56 @@ def check_busy(body):
     check_fit("after a busy resize", body)
 
 
+def check_interrupted(body):
+    """A click or scroll while the view adjusts to a new size must not leave it halfway."""
+    import blueslate_panels
+    panels = blueslate_panels._panels
+    first, pos = port(), QtCore.QPoint(port().width() - 60, port().height() - 60)
+
+    def close_another():
+        """Opening a second document makes the first view small, and closing it gives the size back."""
+        doc = new_document("Another")
+        wait(900)
+        App.closeDocument(doc.Name)
+        wait_until(lambda: panels.settle.isActive() or panels.glide, "the first view to get its size back")
+
+    def during_the_wait():
+        check(not panels.glide, "The view moves already")
+
+    def during_the_glide():
+        wait_until(lambda: panels.glide, "the view to glide")
+        wait(30)
+        check(panels.glide, "The view does not glide any more")
+    trigger("Std_ViewFitAll")
+    wait_still()
+    size = camera()["size"]
+    for moment in (during_the_wait, during_the_glide):
+        close_another()
+        moment()
+        QTest.mouseClick(first, Qt.LeftButton, Qt.NoModifier, pos)
+        check_fit(f"after a click {moment.__name__}".replace("_", " "), body)
+        check(abs(camera()["size"] / size - 1) < 0.01, f"{moment.__name__}: the zoom changed")
+    close_another()
+    during_the_glide()
+    scroll(QtCore.QPointF((panel_edge() + first.width()) / 2, first.height() / 2), 120)
+    check_fit("after a scroll during the glide", body)
+    close_another()
+    during_the_wait()
+
+    def state():
+        return camera(), view().getCameraOrientation().Q
+
+    def after_step():
+        now = state()
+        wait(40)                               # so that the drag lasts longer than the wait and the glide
+        check(state() == now, "The view moved by itself during a drag")
+    check(spin(after_step), "The drag did not turn the view")
+    view().viewIsometric()
+    wait(600)
+    trigger("Std_ViewFitAll")
+    wait_still()
+
+
 def main():
     doc = new_part()
     body = doc.getObject("Body")
@@ -68,12 +121,21 @@ def main():
     resize_window(1400, 900)
     check_fit("restored", body)
     check_busy(body)
+    check_interrupted(body)
 
     resize_window(700, 1050)
     check(port().height() > port().width(), f"The view is {port().width()}x{port().height()}, not tall")
     check_fit("in a tall view", body)
     trigger("Std_ViewFitAll")
     check_fit("after Fit All in a tall view", body)
+    resize_window(1400, 900)
+    check_fit("wide after tall", body)
+    view().setCameraType("Perspective")
+    trigger("Std_ViewFitAll")
+    check_fit("in perspective", body)
+    resize_window(700, 1050)
+    # FreeCAD's own Fit All shows the part a little larger than the view's shorter side in perspective
+    check_fit("in perspective in a tall view", body, whole=False)
 
 
 run(main)
