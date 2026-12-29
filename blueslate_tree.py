@@ -7,6 +7,8 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
+import blueslate_reorder
+
 Qt = QtCore.Qt
 PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
 NAME, KIND, KEY = Qt.UserRole, Qt.UserRole + 1, Qt.UserRole + 2   # object name, row kind, stable id
@@ -60,6 +62,13 @@ def colors():
     return COLORS["Light" if theme.endswith("Light") else "Dark"]
 
 
+def below(item):
+    """All rows below one, from top to bottom. A QTreeWidgetItemIterator would crash the next clear()."""
+    for i in range(item.childCount()):
+        yield item.child(i)
+        yield from below(item.child(i))
+
+
 def split_at_tip(body):
     """The body's rows in order, and how many of them come before the rollback bar."""
     items = [o for o in body.Group if o]
@@ -109,6 +118,7 @@ class RowDelegate(QtWidgets.QStyledItemDelegate):
 
 class Tree(QtWidgets.QTreeWidget):
     rolled = QtCore.Signal(str, str)           # body name, feature name
+    moved = QtCore.Signal(str, str)            # feature name, name of the feature it goes behind
 
     def __init__(self, parent):
         super().__init__(parent)
@@ -131,14 +141,24 @@ class Tree(QtWidgets.QTreeWidget):
         self.setMouseTracking(True)
         self.drag = None                       # the bar being dragged
         self.target = None                     # (row it would land under, feature name)
+        self.pressed = None                    # (feature name, position) until the drag begins
+        self.feature = None                    # the row of the feature being dragged
+        self.reasons = {}                      # feature name to go behind -> why not
 
-    # dragging the rollback bar ----------------------------------------------
+    def dragging(self):
+        return bool(self.drag or self.feature)
+
+    # dragging the rollback bar, or a feature ----------------------------------
     def mousePressEvent(self, event):
         item = self.itemAt(event.position().toPoint())
         if item and item.data(0, KIND) == "bar" and event.button() == Qt.LeftButton:
             if not Gui.Control.activeDialog():
                 self.drag, self.target = item, None
             return
+        self.pressed = None
+        if event.button() == Qt.LeftButton and not event.modifiers() and item and item.data(0, KIND) == "step" \
+                and self.columnAt(event.position().toPoint().x()) == 0 and blueslate_reorder.wanted():
+            self.pressed = item.data(0, NAME), event.position().toPoint()
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
@@ -148,6 +168,10 @@ class Tree(QtWidgets.QTreeWidget):
             self.target = self.landing(item)
             self.viewport().update()
             return
+        if self.pressed and event.buttons() & Qt.LeftButton:
+            if self.feature or (pos - self.pressed[1]).manhattanLength() >= QtWidgets.QApplication.startDragDistance():
+                self.drag_feature(pos)
+            return                             # not a selection of several rows
         self.viewport().setCursor(Qt.SplitVCursor if item and item.data(0, KIND) == "bar" else Qt.ArrowCursor)
         super().mouseMoveEvent(event)
 
@@ -159,7 +183,90 @@ class Tree(QtWidgets.QTreeWidget):
             if target:
                 self.rolled.emit(body, target[1])
             return
+        if self.feature:
+            name, target = self.feature.data(0, NAME), self.target
+            self.end_feature_drag()
+            if target:                         # not inside the event, because the move recomputes and takes a while
+                QtCore.QTimer.singleShot(0, self, lambda: self.moved.emit(name, target[1]))
+            return
+        self.pressed = None
         super().mouseReleaseEvent(event)
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Escape and self.feature:
+            return self.end_feature_drag()
+        super().keyPressEvent(event)
+
+    def focusOutEvent(self, event):
+        self.end_feature_drag()
+        super().focusOutEvent(event)
+
+    def drag_feature(self, pos):
+        """Show where the feature would go, or why it can't."""
+        if not self.feature:
+            self.feature = next((r for r in below(self.invisibleRootItem()) if r.data(0, KIND) == "step"
+                                 and r.data(0, NAME) == self.pressed[0]), None)
+            self.reasons = {}
+            if not self.feature:               # deleted since the press
+                self.pressed = None
+                return
+        place = self.place_for(pos)
+        reason = None
+        if place:
+            if place[1] not in self.reasons:
+                self.reasons[place[1]] = self.why_not(place[1])
+            reason = self.reasons[place[1]]
+        self.target = place if place and not reason else None
+        self.viewport().setCursor(Qt.ClosedHandCursor if self.target or not place else Qt.ForbiddenCursor)
+        if reason:
+            QtWidgets.QToolTip.showText(self.viewport().mapToGlobal(pos), reason, self.viewport())
+        else:
+            QtWidgets.QToolTip.hideText()
+        self.viewport().update()
+
+    def why_not(self, after):
+        doc = App.ActiveDocument
+        feature = doc.getObject(self.feature.data(0, NAME)) if doc else None
+        if not feature:
+            return "The feature is gone."
+        if any(r.isHidden() for r in below(self.invisibleRootItem())):
+            return "Clear the filter first."   # the line would skip the features that it hides
+        try:
+            return blueslate_reorder.refusal(feature, doc.getObject(after) if after else None)
+        except Exception as e:                 # not sure that it is safe
+            App.Console.PrintWarning(f"Blueslate: can't check a move of {feature.Label}: {e}\n")
+            return "Blueslate can't tell whether this is safe."
+
+    def place_for(self, pos):
+        """(row to draw the line under, name of the feature to go behind), or None if that changes nothing."""
+        parent = self.feature.parent()
+        steps = [parent.child(i) for i in range(parent.childCount()) if parent.child(i).data(0, KIND) == "step"]
+        item = self.itemAt(pos)
+        inside = item
+        while item and item.parent() is not parent:
+            item = item.parent()
+        if not item and pos.y() < self.visualItemRect(steps[0]).top():
+            return None                        # above this body
+        if not item:
+            gap = parent.childCount()
+        else:
+            upper = item is inside and pos.y() < self.visualItemRect(item).center().y()
+            gap = parent.indexOfChild(item) + (0 if upper else 1)
+        above = [s for s in steps if parent.indexOfChild(s) < gap]
+        here = steps.index(self.feature)
+        if len(above) in (here, here + 1):
+            return None                        # where it is now
+        if above:
+            return above[-1], above[-1].data(0, NAME)
+        return parent.child(max(parent.indexOfChild(steps[0]) - 1, 0)), ""
+
+    def end_feature_drag(self):
+        if self.feature:
+            QtWidgets.QToolTip.hideText()
+            self.viewport().setCursor(Qt.ArrowCursor)
+            self.viewport().update()
+            self.target = None
+        self.feature = self.pressed = None
 
     def landing(self, item):
         """Where the bar would go: just below the last solid feature at or above the pointer."""
@@ -178,7 +285,7 @@ class Tree(QtWidgets.QTreeWidget):
 
     def paintEvent(self, event):
         super().paintEvent(event)
-        if self.drag and self.target:
+        if self.dragging() and self.target:
             row = self.target[0]
             while row.isExpanded() and row.childCount():
                 row = row.child(row.childCount() - 1)
@@ -234,6 +341,7 @@ class FeatureTree(QtWidgets.QWidget):
         self.closed_docs = {}                  # document name -> {row key: expanded}
         self.doc_name = None
         self.busy = False
+        self.moving = False                    # a feature is being moved
         self.rebuild_timer = self.once(60, self.rebuild)
         self.select_timer = self.once(30, self.selection_from_freecad)
         t = self.tree
@@ -245,6 +353,7 @@ class FeatureTree(QtWidgets.QWidget):
         t.itemCollapsed.connect(self.remember)
         t.customContextMenuRequested.connect(self.menu)
         t.rolled.connect(lambda body, name: self.roll(body, name))
+        t.moved.connect(self.move)
         delete = QtGui.QShortcut(QtGui.QKeySequence.Delete, t, context=Qt.WidgetShortcut)
         delete.activated.connect(lambda: Gui.runCommand("Std_Delete"))
 
@@ -295,9 +404,12 @@ class FeatureTree(QtWidgets.QWidget):
         return App.ActiveDocument
 
     def rebuild(self):
-        if self.tree.drag or self.tree.state() == QtWidgets.QAbstractItemView.EditingState:
+        if self.tree.dragging() or self.tree.state() == QtWidgets.QAbstractItemView.EditingState:
             return self.schedule()
         doc = self.doc()
+        # FreeCAD handles events during a recompute, so this can come in the middle of a change
+        if self.moving or doc and doc.Recomputing:
+            return self.schedule()
         scroll = self.tree.verticalScrollBar().value() if doc and doc.Name == self.doc_name else 0
         self.busy = True
         self.tree.setUpdatesEnabled(False)
@@ -418,10 +530,7 @@ class FeatureTree(QtWidgets.QWidget):
 
     # helpers ----------------------------------------------------------------
     def items(self):
-        it = QtWidgets.QTreeWidgetItemIterator(self.tree)
-        while it.value():
-            yield it.value()
-            it += 1
+        return below(self.tree.invisibleRootItem())
 
     def object(self, item):
         doc = self.doc()
@@ -438,10 +547,10 @@ class FeatureTree(QtWidgets.QWidget):
         def visit(item, inherited):
             hit = inherited or text in item.text(0).lower()
             inherit = hit and item.data(0, KIND) not in ("doc", "body")
-            below = [visit(item.child(i), inherit) for i in range(item.childCount())]
-            keep = (hit and item.data(0, KIND) != "bar") or any(below)
+            inside = [visit(item.child(i), inherit) for i in range(item.childCount())]
+            keep = (hit and item.data(0, KIND) != "bar") or any(inside)
             item.setHidden(bool(text) and not keep)
-            if text and any(below):
+            if text and any(inside):
                 item.setExpanded(True)
             return keep
         for i in range(self.tree.topLevelItemCount()):
@@ -536,6 +645,27 @@ class FeatureTree(QtWidgets.QWidget):
     def roll(self, body, name):
         doc = self.doc()
         roll_to(doc.getObject(body), doc.getObject(name) if name else None)
+
+    def move(self, name, after):
+        doc = self.doc()
+        feature = doc.getObject(name) if doc else None
+        if not feature or self.moving:
+            return
+        self.moving = True
+        QtWidgets.QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            reason = blueslate_reorder.move(feature, doc.getObject(after) if after else None)
+        finally:
+            QtWidgets.QApplication.restoreOverrideCursor()
+            self.moving = False
+        self.schedule()
+        if reason:
+            box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Information, "Feature not moved",
+                                        f"{feature.Label} stays where it was.\n\n{reason}",
+                                        QtWidgets.QMessageBox.Ok, Gui.getMainWindow())
+            box.setObjectName("ReorderMessage")
+            box.setAttribute(Qt.WA_DeleteOnClose)
+            box.open()
 
     def menu(self, pos):
         item = self.tree.itemAt(pos)

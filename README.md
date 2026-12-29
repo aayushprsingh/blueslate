@@ -25,8 +25,8 @@ To remove Blueslate, choose another theme, close FreeCAD and delete the folder.
 
 ## Features
 
-The ribbon, feature tree, shortcut box, selection toolbar, compact mode, zoom and panel features can each be switched
-off in the **View** menu.
+The ribbon, feature tree, reordering, shortcut box, selection toolbar, compact mode, zoom and panel features can each be
+switched off in the **View** menu.
 
 ### Ribbon
 
@@ -83,6 +83,19 @@ or forward.
 - Double-click edits, `F2` renames, and the eye shows or hides.
 - For FreeCAD's own tree, use the button beside the filter or View > Feature Tree.
 
+Drag a feature to change its place in the body. A dashed line shows where it will land, and `Escape` cancels.
+
+![A feature being moved, and one that can't be](docs/images/reorder.png)
+
+- Sketches and planes that only this feature uses move with it.
+- If a feature would come before something it needs, the pointer changes and a tooltip says why.
+- One undo restores everything. If another feature would fail or lose its edge or face, Blueslate undoes the move itself
+  and tells you.
+- **Check the result.** A new order can change the shape even when nothing fails: a fillet that comes before a pocket is
+  cut by it. Blueslate doesn't check other files that use the part.
+- It doesn't work while a tool, a sketch or the filter is in use, between bodies, or below the rollback bar.
+- To switch it off, use View > Reorder by Dragging.
+
 ### Panels
 
 A tool's Tasks panel replaces the tree while it is open, and properties are a tab of the tree. This applies to panels
@@ -129,7 +142,6 @@ FreeCAD's icons are recoloured to match, and dialogs and message boxes get new o
 ## Known limitations
 
 - Draft and BIM keep one extra toolbar row, and Spreadsheet keeps its own toolbar.
-- Features can't be reordered by dragging in the feature tree.
 - After changing theme, features in documents that are already open can keep their old preview colours. Reopen the
   document to update them.
 - In perspective view, Fit All can leave the model slightly off-centre.

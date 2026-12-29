@@ -177,3 +177,78 @@ def pick(point, modifiers=Qt.NoModifier):
 def run_button(command):
     click(next(b for b in bar().buttons if b.command == command))
     wait(1300)
+
+
+# reordering features -------------------------------------------------------
+def snapshot(doc):
+    """All that a move could change: order, tip, visibility, links, places and shapes."""
+    import blueslate_reorder as reorder
+    found = {}
+    for o in doc.Objects:
+        shape = getattr(o, "Shape", None)
+        solid = shape is not None and not shape.isNull()
+        found[o.Name] = {
+            "group": [m.Name for m in getattr(o, "Group", [])], "tip": getattr(getattr(o, "Tip", None), "Name", None),
+            "visible": o.Visibility, "valid": o.isValid(),
+            "links": {p: [(t.Name, tuple(n)) for t, n in reorder.links(o, p)] for p in o.PropertiesList},
+            "place": str(getattr(o, "Placement", "")),
+            "shape": solid and extent(shape)}
+    return found
+
+
+def extent(shape):
+    """Size and place of a shape. BoundBox depends on the mesh drawn on the screen, so it isn't exact."""
+    if shape.BoundBox.DiagonalLength > 1e6:    # an endless plane
+        return len(shape.Faces)
+    box = shape.optimalBoundingBox(False)
+    return [round(v, 3) + 0.0 for v in (shape.Volume, shape.Area, len(shape.Faces), box.XMin, box.YMin, box.ZMin,
+                                        box.XMax, box.YMax, box.ZMax)]
+
+
+def differences(before, after):
+    return [f"{name}.{key}: {old[key]} -> {after.get(name, {}).get(key)}" for name, old in before.items()
+            for key in old if after.get(name, {}).get(key) != old[key]] \
+        + [f"new: {n}" for n in after if n not in before]
+
+
+def order(body):
+    import blueslate_reorder as reorder
+    return [o.Name for o in reorder.solids(body)]
+
+
+def block(name="Block"):
+    """A block with pockets A and B at its ends, a fillet on a corner of the block and one on the rim of A."""
+    import Part
+    doc = new_document(name)
+    body = doc.addObject("PartDesign::Body", "Body")
+    c = [App.Vector(x, y, 0) for x, y in ((-30, -20), (30, -20), (30, 20), (-30, 20))]
+    pad = body.newObject("PartDesign::Pad", "Pad")
+    pad.Profile, pad.Length = add_sketch(body, "Base", [Part.LineSegment(p, q) for p, q in zip(c, c[1:] + c[:1])]), 10
+    doc.recompute()
+    for letter, x, radius in (("A", -15, 5), ("B", 15, 7)):
+        pocket = body.newObject("PartDesign::Pocket", "Pocket" + letter)
+        circle = Part.Circle(App.Vector(x, 0, 0), App.Vector(0, 0, 1), radius)
+        pocket.Profile = add_sketch(body, "Sketch" + letter, [circle])
+        pocket.Length, pocket.Reversed = 4, True
+        doc.recompute()
+    dress(doc, "Corner", lambda e: abs(e.BoundBox.ZLength - 10) < 1e-6 and e.BoundBox.XMin < -29
+          and e.BoundBox.YMin < -19)
+    dress(doc, "Rim", lambda e: e.Curve.TypeId == "Part::GeomCircle" and abs(e.Curve.Radius - 5) < 1e-6
+          and abs(e.BoundBox.ZMax) < 1e-6)
+    doc.recompute()
+    for o in body.Group:
+        o.Visibility = o is body.Tip
+    doc.recompute()
+    check(all(o.isValid() for o in doc.Objects), "The test block did not build")
+    wait(500)
+    doc.clearUndos()
+    return doc
+
+
+def dress(doc, name, chosen):
+    base = doc.Body.Tip
+    edge = next(i for i, e in enumerate(base.Shape.Edges, 1) if chosen(e))
+    fillet = doc.Body.newObject("PartDesign::Fillet", name)
+    fillet.Base, fillet.Radius = (base, [f"Edge{edge}"]), 1
+    doc.recompute()
+    return fillet
