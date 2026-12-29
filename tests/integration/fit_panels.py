@@ -17,7 +17,7 @@ def panel_edge():
     return port().mapFromGlobal(panel.mapToGlobal(QtCore.QPoint(panel.width(), 0))).x()
 
 
-def check_fit(when, body):
+def check_fit(when, body, whole=True):
     wait(900)
     wait_still()
     box = body.Shape.BoundBox
@@ -29,6 +29,8 @@ def check_fit(when, body):
     check(abs(off.x()) <= 2 and abs(off.y()) <= 2,
           f"{when}: the part's centre is {off.x():.1f}, {off.y():.1f} px from the free area's")
     shot(when.replace(" ", "-"))
+    if not whole:
+        return
     corners = [screen_point(box.getPoint(i)) for i in range(8)]
     left, right = min(c.x() for c in corners), max(c.x() for c in corners)
     check(left > edge, f"{when}: the panel covers the part ({left:.0f} < {edge})")
@@ -126,6 +128,14 @@ def main():
     check_fit("in a tall view", body)
     trigger("Std_ViewFitAll")
     check_fit("after Fit All in a tall view", body)
+    resize_window(1400, 900)
+    check_fit("wide after tall", body)
+    view().setCameraType("Perspective")
+    trigger("Std_ViewFitAll")
+    check_fit("in perspective", body)
+    resize_window(700, 1050)
+    # FreeCAD's own Fit All shows the part a little larger than the view's shorter side in perspective
+    check_fit("in perspective in a tall view", body, whole=False)
 
 
 run(main)

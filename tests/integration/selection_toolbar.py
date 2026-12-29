@@ -8,7 +8,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
-from checks import Runs, bar, bar_commands, drawn_point, pick, spin  # noqa: E402
+from checks import Runs, bar, bar_commands, pick, spin  # noqa: E402
 
 V = App.Vector
 FACE, EDGE = V(-12, -10, 10), V(0, -15, 10)
@@ -64,7 +64,7 @@ def check_place():
             free = blueslate_panels.free_rect(port()) & port().visibleRegion().boundingRect()
             view().setCamera(before)
             to = QtCore.QPointF(free.center()) + QtCore.QPointF(dx * free.width(), dy * free.height())
-            off, cam = drawn_point(FACE) - to, blueslate_panels.Camera(view())
+            off, cam = screen_point(FACE) - to, blueslate_panels.Camera(view())
             pixel = cam.size / min(port().width(), port().height())
             cam.write(cam.pos + cam.x * (off.x() * pixel) - cam.y * (off.y() * pixel), cam.size)
             wait(300)

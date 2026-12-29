@@ -67,7 +67,7 @@ the build. Everything else is maintained by hand. Commit a change in `tools/` to
 - Part Design's commands are enabled whenever a document is open. They show an error dialog if the selection is outside
   the active body, so call `setActiveObject("pdbody", ...)` first.
 - A click on a sketch selects one edge or point. Pad then fails, so select the whole sketch first.
-- `getPointOnScreen` is wrong in a view that is taller than wide. `drawn_point` in `checks.py` corrects it.
+- `getPointOnScreen` is wrong in a view that is taller than wide. `screen_point` in `harness.py` corrects it.
 - Toolbars with custom widgets, such as Draft's tray, can't be mirrored in the ribbon and must stay visible.
 - A tab bar's width depends on the current tab, which is bold. Call `updateGeometry()` when it changes.
 - Setting the `Theme` preference changes only the interface. Apply the theme in Preferences to test 3D view colours.

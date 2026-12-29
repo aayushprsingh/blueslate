@@ -10,6 +10,7 @@ All notable changes to Blueslate are listed here. The format follows
 
 - Clicking, scrolling or turning the view just after a second document opened or closed, or after a resize, could leave
   the model displaced and at another zoom.
+- In a 3D view that is taller than wide, the model wasn't centred beside a floating panel.
 
 ## [0.0.6] - 2026-12-29
 

@@ -162,15 +162,9 @@ def bar_commands():
     return [b.command for b in bar().buttons] if bar() else []
 
 
-def drawn_point(point):
-    """Where a point of the model is drawn. getPointOnScreen is wrong in a view that is taller than wide."""
-    middle = QtCore.QPointF(port().width() / 2, port().height() / 2)
-    return middle + (screen_point(point) - middle) * min(1, port().width() / port().height())
-
-
 def pick(point, modifiers=Qt.NoModifier):
     """Click a point of the model, as the user does. Return where that is in the view."""
-    pos = drawn_point(point).toPoint()
+    pos = screen_point(point).toPoint()
     QtGui.QCursor.setPos(port().mapToGlobal(pos))
     wait(150)
     for step in (4, 0):                        # FreeCAD selects what it highlighted
