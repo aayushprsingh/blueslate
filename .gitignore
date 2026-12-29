@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Packaged releases
+*.zip
+
+# FreeCAD backups and recovery files
+*.FCStd1
+*.FCBak
+*.FCStd.lock
+
+# Logs and temporary files
+*.log
+*.tmp
+*~
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Operating system
+.DS_Store
+Thumbs.db
+.directory
