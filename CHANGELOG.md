@@ -6,6 +6,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.0.3] - 2026-12-29
+
 ### Added
 
 - `AGENTS.md`, with instructions for coding agents, and this changelog.
