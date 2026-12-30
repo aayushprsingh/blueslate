@@ -366,8 +366,6 @@ class FeatureTree(QtWidgets.QWidget):
         t.customContextMenuRequested.connect(self.menu)
         t.rolled.connect(lambda body, name: self.roll(body, name))
         t.moved.connect(self.move)
-        delete = QtGui.QShortcut(QtGui.QKeySequence.Delete, t, context=Qt.WidgetShortcut)
-        delete.activated.connect(lambda: Gui.runCommand("Std_Delete"))
 
     # properties as a tab ----------------------------------------------------
     def take_properties(self):
