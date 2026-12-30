@@ -14,6 +14,8 @@ All notable changes to Blueslate are listed here. The format follows
   ([#24](https://github.com/bsmarcelo/blueslate/issues/24)).
 - Document tabs keep their close buttons while the ribbon is on, and after switching it off or choosing a FreeCAD theme
   ([#17](https://github.com/bsmarcelo/blueslate/issues/17)).
+- Hide, Show, Suppress, Unsuppress and Appearance in the feature tree's menu apply to every selected row, not only the
+  one under the pointer ([#18](https://github.com/bsmarcelo/blueslate/issues/18)).
 
 ## [0.0.9] - 2026-12-29
 
