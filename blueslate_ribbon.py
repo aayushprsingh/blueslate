@@ -319,7 +319,15 @@ class CommandSearch(QtWidgets.QLineEdit):
         self.clear()
         self.clearFocus()
         kind, name = key.split(":", 1)
-        Gui.activateWorkbench(name) if kind == "wb" else Gui.runCommand(name)
+        if kind == "wb":
+            Gui.activateWorkbench(name)
+            return
+        # `runCommand` always tells a switch to turn off, and leaves its tick as it was. Click its action instead.
+        actions = Gui.Command.get(name).getAction()
+        if len(actions) == 1 and actions[0].isCheckable():
+            actions[0].trigger()
+        else:
+            Gui.runCommand(name)
 
 
 class Ribbon(QtCore.QObject):

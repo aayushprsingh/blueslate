@@ -7,7 +7,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
-from checks import check_no_overflow, groups, tab_bar  # noqa: E402
+from checks import check_no_overflow, groups, search, tab_bar  # noqa: E402
 
 WORKBENCHES = ("Draft", "BIM", "TechDraw", "CAM", "Assembly", "Fem", "Spreadsheet", "Mesh")
 
@@ -17,20 +17,6 @@ def button(command):
     wanted = action(command)
     return next((b for b in ribbon().findChildren(QtWidgets.QToolButton)
                  if b.isVisible() and getattr(b, "action", None) == wanted), None)
-
-
-def search(text, keys):
-    field = ribbon().findChild(QtWidgets.QLineEdit, "RibbonSearch")
-    QTest.keyClick(mw(), Qt.Key_K, Qt.ControlModifier)
-    wait_until(field.hasFocus, "Ctrl+K to focus the search field")
-    QTest.keyClicks(field, text)
-    popup = field.completer().popup()
-    wait_until(popup.isVisible, "the list of commands")
-    for key in keys:
-        QTest.keyClick(popup, key)
-        wait(100)
-    wait(1000)
-    check(not popup.isVisible() and field.text() == "", "The search did not close")
 
 
 def holds_widgets(toolbar):
