@@ -16,6 +16,8 @@ All notable changes to Blueslate are listed here. The format follows
   ([#17](https://github.com/bsmarcelo/blueslate/issues/17)).
 - Hide, Show, Suppress, Unsuppress and Appearance in the feature tree's menu apply to every selected row, not only the
   one under the pointer ([#18](https://github.com/bsmarcelo/blueslate/issues/18)).
+- Switching the feature tree on or off no longer brings the Start page to the front
+  ([#19](https://github.com/bsmarcelo/blueslate/issues/19)).
 
 ## [0.0.9] - 2026-12-29
 
