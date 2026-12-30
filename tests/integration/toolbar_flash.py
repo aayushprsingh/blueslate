@@ -41,6 +41,20 @@ def main():
         check(ribbon().findChildren(QtWidgets.QToolButton), "The ribbon is empty in a sketch")
         Gui.ActiveDocument.resetEdit()
         wait(500)
+        for name in ("PartDesign", "Sketcher", "TechDraw"):    # one row, only the tabs, and back
+            workbench(name + "Workbench")
+            wait(800)
+            painted.names.clear()
+            for height in (580, 440, 580, 900, 440, 900):
+                resize_window(1280, height)
+            check(not painted.names, f"Drawn while the ribbon changed in {name}: {sorted(painted.names)}")
+        resize_window(1280, 440)
+        painted.names.clear()
+        for name in ("Part", "PartDesign", "Assembly"):
+            workbench(name + "Workbench")
+            wait(1000)
+        check(not painted.names, f"Drawn in a low window: {sorted(painted.names)}")
+        resize_window()
     finally:
         QtWidgets.QApplication.instance().removeEventFilter(painted)
 

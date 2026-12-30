@@ -318,7 +318,7 @@ class Dialog(QtWidgets.QDialog):
         duration = self.field("ZoomDuration", Slider("ZoomDuration", " ms"))
         smooth.toggled.connect(duration.setEnabled)
         compact = self.field("CompactMode", Choice(), "A one-row ribbon and narrower floating panels. Automatic: in "
-                             "windows narrower than 1,100 pixels")
+                             "windows narrower than 1,100 or, for the ribbon, lower than 600 pixels")
         compact.addItems(blueslate_compact.MODES)
         group("Interface",
               self.field("Ribbon", Check("Ribbon"), "Shows the Blueslate ribbon instead of the toolbars"),

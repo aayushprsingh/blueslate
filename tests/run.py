@@ -97,6 +97,8 @@ SCENARIOS = [
     scenario("compact[light]", layout="floating-separate", theme="Blueslate Light", width=568),
     scenario("compact_sides", layout="floating-combined", right="Tasks,", width=400),
     scenario("compact_ribbon", layout="docked-combined"),
+    scenario("low_window", layout="docked-combined"),
+    scenario("low_window[light]", layout="floating-separate", theme="Blueslate Light", width=300),
     scenario("compact_restart", layout="floating-combined", phases=4, width=568),
     *(scenario(f"{name}[{x}]", layout=x, theme=theme, width=300) for name in ("collapse", "collapse_tools")
       for x, theme in zip(LAYOUTS, ("Blueslate Dark", "Blueslate Light") * 2)),

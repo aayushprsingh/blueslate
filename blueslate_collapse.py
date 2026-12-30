@@ -9,6 +9,7 @@ import FreeCAD as App
 from PySide import QtCore, QtWidgets
 
 import blueslate_panels
+import blueslate_ribbon
 from blueslate_panels import busy, overlay_of
 
 Qt = QtCore.Qt
@@ -268,7 +269,8 @@ class Fold(QtCore.QObject):
         self.button.setToolTip("Hide panels" if self.is_open() else "Show panels")
         if self.button.isHidden():
             self.button.show()
-            self.button.raise_()
+            if not blueslate_ribbon.dropped():
+                self.button.raise_()
 
     def cube_height(self):
         """The room that the navigation cube takes in this corner."""

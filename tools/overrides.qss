@@ -136,6 +136,12 @@ QToolBar QToolButton#RibbonLarge[popupMode="1"] { padding-right: 15px; }
 QToolBar QToolButton#RibbonSmall[popupMode="1"] { padding-right: 13px; }
 QToolBar QToolButton#RibbonSmall[popupMode="2"] { padding-right: 13px; }
 QToolBar QToolButton#RibbonLarge::menu-indicator { image: none; }
+QFrame#RibbonDrop { background-color: @PrimaryColor; border: none; border-bottom: 1px solid @GeneralBorderColor; }
+#RibbonDrop QToolButton { background-color: transparent; border: 1px solid transparent; border-radius: 6px; padding: 3px; }
+#RibbonDrop QToolButton:hover { background-color: @GeneralBackgroundHoverColor; }
+#RibbonDrop QToolButton:hover:pressed { background-color: @BlueslatePressedColor; }
+#RibbonDrop QToolButton:checked { background-color: @AccentBackgroundColor; }
+#RibbonDrop QToolButton[popupMode="1"], #RibbonDrop QToolButton[popupMode="2"] { padding-right: 13px; }
 QToolBar QToolButton#RibbonMore { padding: 4px 16px 4px 8px; color: @BlueslateDimTextColor; border-radius: 6px; }
 QLineEdit#RibbonSearch { padding: 4px 8px; }
 QTabBar#RibbonTabs::tab:top { padding: 5px 11px; margin: 2px 1px; }

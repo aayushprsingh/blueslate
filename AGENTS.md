@@ -16,7 +16,7 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 | `blueslate_zoom.py` | Smooth zoom and drift to the view centre |
 | `blueslate_shortcuts.py` | Shortcut box: its key, its command sets and the palette |
 | `blueslate_selection.py` | Selection toolbar: which commands suit a selection, and when it opens and closes |
-| `blueslate_compact.py` | Compact mode: when it is on, the width of floating panels, and which sides collapse |
+| `blueslate_compact.py` | Compact mode: when it is on, the form of the ribbon, the width of floating panels, and which sides collapse |
 | `blueslate_collapse.py` | Collapsing the panels at one side into a button. Compact mode decides when, in `choose` |
 | `blueslate_cube.py` | Gives the user's own navigation cube back under a stock theme |
 | `blueslate_menu.py` | Blueslate's submenu in the View menu, with its entries in a fixed order |

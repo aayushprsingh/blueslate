@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Compact mode: in a narrow window, a one-row ribbon, narrower floating panels, and panels collapsed into a button.
 
+In a low window, only the ribbon changes: to one row, and then to its tabs, which open the groups over the view.
+
 FreeCAD saves every change of a floating panel's width as the user's own. The width from before is therefore kept in
 Mod/Blueslate until it is given back: when the window grows, when compact mode or the theme is switched off, or at the
 next start if FreeCAD was closed in between.
@@ -17,6 +19,7 @@ Qt = QtCore.Qt
 PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
 MODES = ("Automatic", "Always", "Never")
 BELOW, ABOVE = 1100, 1160                      # window widths; the gap keeps it from flickering
+LOW, FLAT, STEP = 600, 460, 40                 # window heights for one row and for only the tabs, and the gap
 ROOM, BACK = 600, 660                          # for the model: panels collapse below, and come back from
 SHARE = 0.45                                   # of the view's width, for all side panels together
 NARROWEST = 210
@@ -48,6 +51,12 @@ def choose(total, widths, collapsed):
         if name in found and room(found - {name}) >= BACK:
             found.discard(name)
     return found
+
+
+def form(mode, narrow, height, now):
+    """How much of the ribbon to show: 0 all of it, 1 one row, 2 only the tabs. `now` is what the height gave last."""
+    low = 2 if height < FLAT + (STEP if now == 2 else 0) else 1 if height < LOW + (STEP if now else 0) else 0
+    return low, 0 if mode == "Never" else max(low, int(narrow or mode == "Always"))
 
 
 class Side:
@@ -108,7 +117,8 @@ class Side:
 class Compact(QtCore.QObject):
     def __init__(self, window):
         super().__init__(window)
-        self.window, self.on = window, False
+        self.window, self.on = window, False   # on: for the width
+        self.low = 0                           # the form of the ribbon that the height asks for
         self.sides = [Side(window, name) for name in SIDES]
         self.mdi = window.findChild(QtWidgets.QMdiArea)
         blueslate_collapse.give_back(window)   # from a session that ended in a narrow window
@@ -138,7 +148,8 @@ class Compact(QtCore.QObject):
 
     def check(self):
         self.on = self.wanted()
-        blueslate_ribbon.set_compact(self.on)
+        self.low, ribbon = form(mode(), self.on, self.window.height(), self.low)
+        blueslate_ribbon.set_form(ribbon)
         shown = [s for s in self.sides if s.panel()]
         for side in shown:
             if self.on:
@@ -214,7 +225,7 @@ class Compact(QtCore.QObject):
         self.leave()
         QtCore.QObject.disconnect(self.window, QtCore.SIGNAL("mainWindowClosed()"), self.leave)
         self.window.removeEventFilter(self)
-        blueslate_ribbon.set_compact(False)
+        blueslate_ribbon.set_form(blueslate_ribbon.FULL)
 
 
 class CompactMode:
@@ -228,7 +239,8 @@ class CompactMode:
 
 
 class Choice:
-    TIPS = {"Automatic": "Compact mode in windows narrower than 1,100 pixels", "Always": "Compact mode in any window",
+    TIPS = {"Automatic": "Compact mode in windows narrower than 1,100 or lower than 600 pixels",
+            "Always": "Compact mode in any window",
             "Never": "No compact mode"}
 
     def __init__(self, name):
