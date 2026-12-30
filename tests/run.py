@@ -62,6 +62,8 @@ SCENARIOS = [
     *(scenario(f"tree_switch[{x}]", layout=x) for x in ("docked-separate", "docked-combined")),
     scenario("tree_delete", layout="docked-combined"),
     scenario("tree_delete[light]", layout="floating-separate", theme="Blueslate Light"),
+    scenario("tree_space", layout="docked-combined"),
+    scenario("tree_space[light]", layout="floating-separate", theme="Blueslate Light"),
     scenario("rollback_drop", layout="docked-combined"),
     scenario("tree_tooltips", layout="docked-combined"),
     scenario("tree_actions", layout="floating-combined"),
