@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The ribbon follows Size of toolbar icons in Preferences. The medium size looks as before
+  ([#24](https://github.com/bsmarcelo/blueslate/issues/24)).
+
 ## [0.0.9] - 2026-12-29
 
 ### Changed

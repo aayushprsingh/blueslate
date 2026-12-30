@@ -50,6 +50,7 @@ SCENARIOS = [
     scenario("folder[symlink]", theme=None, link=True, phases=2),
     scenario("folder_moved", script="folder", theme=None, phases=3, move="Blueslate-0.0.2", moved=True),
     scenario("ribbon"),
+    scenario("icon_size", layout="docked-combined"),
     *(scenario(f"workbench_tabs[{wb}]", workbench=wb + "Workbench") for wb in ("CAM", "Sketcher", "PartDesign")),
     scenario("tree_structure"),
     scenario("tree_actions", layout="floating-combined"),
