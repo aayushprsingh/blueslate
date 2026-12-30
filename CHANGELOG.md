@@ -6,6 +6,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.0.12] - 2026-12-30
+
 ### Changed
 
 - Blueslate's entries in the View menu are now together in one submenu, View > Blueslate.
