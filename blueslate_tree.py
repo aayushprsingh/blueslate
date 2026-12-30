@@ -171,7 +171,7 @@ class Tree(QtWidgets.QTreeWidget):
         pos = event.position().toPoint()
         item = self.itemAt(pos)
         if self.drag:
-            self.target = self.landing(item)
+            self.target = self.landing(item, pos)
             self.viewport().update()
             return
         if self.pressed and event.buttons() & Qt.LeftButton:
@@ -274,9 +274,11 @@ class Tree(QtWidgets.QTreeWidget):
             self.target = None
         self.feature = self.pressed = None
 
-    def landing(self, item):
+    def landing(self, item, pos):
         """Where the bar would go: just below the last solid feature at or above the pointer."""
         parent = self.drag.parent()
+        if not item and self.viewport().rect().contains(pos):
+            item = parent.child(parent.childCount() - 1)      # the empty space below the tree is the end
         while item and item.parent() is not parent:
             item = item.parent()
         if not item:

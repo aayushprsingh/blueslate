@@ -20,6 +20,8 @@ All notable changes to Blueslate are listed here. The format follows
   ([#19](https://github.com/bsmarcelo/blueslate/issues/19)).
 - Blueslate's entries in the View menu keep the same order at every start
   ([#20](https://github.com/bsmarcelo/blueslate/issues/20)).
+- The rollback bar can be dropped in the empty space below the feature tree to roll to the end
+  ([#21](https://github.com/bsmarcelo/blueslate/issues/21)).
 
 ## [0.0.9] - 2026-12-29
 
