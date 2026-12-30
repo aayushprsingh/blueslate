@@ -19,6 +19,7 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 | `blueslate_compact.py` | Compact mode: when it is on, and the width of floating panels |
 | `blueslate_cube.py` | Gives the user's own navigation cube back under a stock theme |
 | `blueslate_menu.py` | Blueslate's submenu in the View menu, with its entries in a fixed order |
+| `blueslate_settings.py` | The settings page: every setting, its default, and what must run when it changes |
 | `blueslate_panels.py` | One panel at a time, fitting the model beside floating panels |
 | `Blueslate Dark/`, `Blueslate Light/` | One theme each: `.cfg` (preferences), `parameters/*.yaml` (interface colours), `Blueslate.qss`, `icons/`, `blueslate_images/`, `pre.FCMacro` (runs before the theme is applied) |
 | `resources/` | The add-on's own icon, named in `package.xml` |
@@ -40,7 +41,7 @@ the build. Everything else is maintained by hand. Commit a change in `tools/` to
    review what the build changes.
 3. **Every `@Parameter` used in the stylesheet must exist in both YAML files.** Our own start with `Blueslate`.
 4. **Everything must be reversible.** Switching to a stock theme restores FreeCAD's toolbars, tree, panels, document tabs
-   and icons. Any new feature needs an off switch in View > Blueslate and must clean up after itself.
+   and icons. Any new feature needs an off switch on the settings page and must clean up after itself.
 5. **Run only under a Blueslate theme.** Each module's `update()` checks the `Theme` preference; keep that pattern.
 6. **Don't change the user's documents** except through an explicit action, inside a transaction so that undo works.
 7. **No new dependencies.** Use what FreeCAD ships. Import Qt from `PySide`, not `PySide6`.
@@ -130,7 +131,7 @@ Before calling a change done, check what applies:
 - Sketch editing and a tool's Tasks panel open, then closed
 - A narrow window, about 760 px wide
 - FreeCAD starting in different workbenches
-- Each View > Blueslate switch off and on, then a stock theme and back
+- Each switch in View > Blueslate and on the settings page off and on, then a stock theme and back
 - Closing a document while something is animating
 - No `Traceback` in FreeCAD's output
 

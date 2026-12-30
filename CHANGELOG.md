@@ -6,6 +6,16 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- All settings are on one page, View > Blueslate > Settings. The workbench tabs, and the key and commands of the shortcut
+  box, no longer need the parameter editor.
+
+### Changed
+
+- View > Blueslate has only Ribbon, Feature Tree and Settings. The other switches are on the settings page. The command
+  search still finds them, and keys that you gave them still work. Zoom Settings is part of the page.
+
 ## [0.0.13] - 2026-12-30
 
 ### Fixed

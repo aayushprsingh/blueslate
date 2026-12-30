@@ -43,6 +43,13 @@ def two_lines(text):
     return text[:cut] + "\n" + text[cut + 1:]
 
 
+def workbenches():
+    """{name: title} of those that are switched on in Preferences."""
+    off = App.ParamGet("User parameter:BaseApp/Preferences/Workbenches").GetString("Disabled", "").split(",")
+    return {k: getattr(w, "MenuText", k) for k, w in Gui.listWorkbenches().items()
+            if k != "NoneWorkbench" and k not in off}
+
+
 class CommandButton(QtWidgets.QToolButton):
     """Mirrors a FreeCAD action, with its own label and size."""
 
@@ -542,15 +549,10 @@ class Ribbon(QtCore.QObject):
         self.groups.fill(specs)
         self.fill_tabs()
 
-    def workbenches(self):
-        off = App.ParamGet("User parameter:BaseApp/Preferences/Workbenches").GetString("Disabled", "").split(",")
-        return {k: getattr(w, "MenuText", k) for k, w in Gui.listWorkbenches().items()
-                if k != "NoneWorkbench" and k not in off}
-
     def fill_tabs(self):
-        names = self.workbenches()
+        names = workbenches()
         active = Gui.activeWorkbench().name()
-        keys = [k for k in PARAM.GetString("Tabs", DEFAULT_TABS).split(",") if k in names]
+        keys = [k for k in map(str.strip, PARAM.GetString("Tabs", DEFAULT_TABS).split(",")) if k in names]
         if active in names and active not in keys:
             keys.append(active)
         if keys != [self.tabs.tabData(i) for i in range(self.tabs.count())]:
@@ -563,7 +565,7 @@ class Ribbon(QtCore.QObject):
 
     def fill_more(self):
         self.more_menu.clear()
-        for key, text in sorted(self.workbenches().items(), key=lambda i: i[1].lower()):
+        for key, text in sorted(workbenches().items(), key=lambda i: i[1].lower()):
             self.more_menu.addAction(text).triggered.connect(lambda *_, k=key: Gui.activateWorkbench(k))
 
     def open_tab(self, index):
@@ -607,6 +609,13 @@ def update():
         _ribbon = Ribbon()
     if _ribbon:
         _ribbon.set_active(on)
+
+
+def changed():
+    """The switch or the tabs were changed."""
+    update()
+    if _ribbon and _ribbon.bar:
+        _ribbon.fill_tabs()
 
 
 def register():

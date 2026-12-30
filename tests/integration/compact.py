@@ -7,7 +7,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ["BLUESLATE_TESTS"])
 
 from harness import *  # noqa: E402, F403
-from checks import choose_compact, drag_edge, is_compact, panel, saved_width  # noqa: E402
+from checks import choose_compact, compact_choices, drag_edge, is_compact, panel, saved_width  # noqa: E402
 
 OWN = OPTIONS["width"]
 
@@ -65,9 +65,7 @@ def check_drag():
 
 
 def check_choices(doc):
-    entry = menu_of(blueslate_menu(), "Compact Mode")
-    check(entry is not None, "Compact Mode is not a submenu of View > Blueslate")
-    check([a.text() for a in entry.actions()] == ["Automatic", "Always", "Never"], "The menu has other choices")
+    check(list(compact_choices()) == ["Automatic", "Always", "Never"], f"The choices are {list(compact_choices())}")
     trigger("Std_ViewFitAll")
     choose_compact("Always")
     choose_compact("Always")                   # again: it stays ticked

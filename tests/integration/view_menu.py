@@ -10,8 +10,9 @@ from harness import *  # noqa: E402, F403
 from checks import press  # noqa: E402
 
 
-ORDER = ["Ribbon", "Compact Mode", "Feature Tree", "Reorder by Dragging", "One Panel at a Time", "Fit Beside Panels",
-         "Selection Toolbar", "Shortcut Box", "Zoom Settings…"]
+ORDER = ["Ribbon", "Feature Tree", "Settings…"]
+UNLISTED = ["Compact Mode", "Reorder by Dragging", "One Panel at a Time", "Fit Beside Panels", "Selection Toolbar",
+            "Shortcut Box"]                    # on the settings page
 
 
 def texts(menu):
@@ -24,7 +25,7 @@ def check_menu(where):
     view = texts(menu_of(mw().menuBar(), "View"))
     check(view.count("Blueslate") == 1, f"{where}: {view.count('Blueslate')} submenus")
     check(view.index("Blueslate") == view.index("Panels") + 1, f"{where}: the submenu is not below Panels: {view}")
-    left = [t for t in view if t in ORDER]
+    left = [t for t in view if t in ORDER + UNLISTED]
     check(not left, f"{where}: still in the View menu itself: {left}")
 
 
@@ -43,6 +44,14 @@ def main():
         visible = ribbon() is not None and ribbon().isVisible()
         check(visible == shown, f"The key left the ribbon {'shown' if visible else 'hidden'}")
     ribbon_switch.setShortcut("")
+    box_switch = action("Blueslate_ToggleShortcutBox")   # and one that is in no menu
+    box_switch.setShortcut("Ctrl+Alt+F10")
+    for on in (False, True):
+        press(Qt.Key_F10, Qt.ControlModifier | Qt.AltModifier)
+        wait(300)
+        check(box_switch.isChecked() == on == param("Mod/Blueslate").GetBool("ShortcutBox", True),
+              f"The key left the shortcut box {'off' if on else 'on'}")
+    box_switch.setShortcut("")
 
     stock = theme()
     apply_theme("FreeCAD Dark")

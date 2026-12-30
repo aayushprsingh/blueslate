@@ -10,8 +10,7 @@ from harness import *  # noqa: E402, F403
 
 STOCK = "FreeCAD Light"
 SWITCHES = ("Blueslate_ToggleRibbon", "Blueslate_ToggleFeatureTree", "Blueslate_OnePanel", "Blueslate_FitFree",
-            "Blueslate_ZoomSettings", "Blueslate_ToggleShortcutBox", "Blueslate_ToggleSelectionToolbar",
-            "Blueslate_ToggleReorder")
+            "Blueslate_ToggleShortcutBox", "Blueslate_ToggleSelectionToolbar", "Blueslate_ToggleReorder")
 
 
 def toolbars():
@@ -49,8 +48,9 @@ def interface():
             "icons": (icons.GetString("Path"), icons.GetBool("Enabled"), icons.GetBool("PreferExternal", True))}
 
 
-def in_view_menu(command):
-    return action(command) in blueslate_menu().actions()
+def can_be_reached(command):
+    """In View > Blueslate, or on the settings page and as an action for the search and the user's keys."""
+    return action(command) in blueslate_menu().actions() + mw().actions()
 
 
 def check_ribbon(on):
@@ -91,13 +91,13 @@ def check_fit_free(on, doc):
 
 
 def check_zoom_settings(smooth):
-    Gui.runCommand("Blueslate_ZoomSettings")
+    trigger("Blueslate_Settings")
     dialog = wait_until(lambda: next((w for w in mw().findChildren(QtWidgets.QDialog)
-                                      if w.windowTitle() == "Zoom Settings" and w.isVisible()), None), "the dialog")
-    box = dialog.findChild(QtWidgets.QCheckBox)
+                                      if w.objectName() == "BlueslateSettings" and w.isVisible()), None), "the dialog")
+    box = dialog.findChild(QtWidgets.QCheckBox, "ZoomSmooth")
     if box.isChecked() != smooth:
         box.click()
-    dialog.close()
+    dialog.accept()
     wait(500)
     frames = Frames()
     scroll(QtCore.QPointF(port().width() * 0.85, port().height() * 0.8), 120)
@@ -123,7 +123,7 @@ def main():
     check(interface()["icons"] != stock["icons"], "The icon setting did not change")
 
     for command in SWITCHES:
-        check(in_view_menu(command), f"{command} is not in View > Blueslate")
+        check(can_be_reached(command), f"{command} can't be reached")
 
     for on in (False, True):
         trigger("Blueslate_ToggleRibbon")

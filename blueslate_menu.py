@@ -7,15 +7,17 @@ One manipulator adds all entries, so that they keep their order.
 import FreeCADGui as Gui
 from PySide import QtCore, QtWidgets
 
-ENTRIES = ("ToggleRibbon", "CompactMode", "ToggleFeatureTree", "ToggleReorder", "OnePanel", "FitFree",
-           "ToggleSelectionToolbar", "ToggleShortcutBox", "ZoomSettings")
+ENTRIES = ("ToggleRibbon", "ToggleFeatureTree", "Settings")
+# These are on the settings page. A command only gets an action in a menu, so they are added and then taken out.
+UNLISTED = ("CompactMode", "ToggleReorder", "OnePanel", "FitFree", "ToggleSelectionToolbar", "ToggleShortcutBox")
 
 
 class MenuEntries:
     def modifyMenuBar(self):
         QtCore.QTimer.singleShot(0, group)     # FreeCAD builds the menus right after this
         # each one goes right below Panels and pushes the earlier ones down
-        return [{"insert": "Blueslate_" + e, "menuItem": "Std_DockViewMenu", "after": ""} for e in reversed(ENTRIES)]
+        return [{"insert": "Blueslate_" + e, "menuItem": "Std_DockViewMenu", "after": ""}
+                for e in reversed(ENTRIES + UNLISTED)]
 
 
 def group():
@@ -28,8 +30,8 @@ def group():
     view = next((a.menu() for a in Gui.getMainWindow().menuBar().actions() if a.objectName() == "&View"), None)
     if not view:
         return
-    names = ["Blueslate_" + e for e in ENTRIES]
-    entries = [a for a in view.actions() if a.data() in names]
+    ours = {a.data(): a for a in view.actions() if a.data() in {"Blueslate_" + e for e in ENTRIES + UNLISTED}}
+    entries = [ours[n] for n in ("Blueslate_" + e for e in ENTRIES) if n in ours]
     if not entries:
         return
     menu = QtWidgets.QMenu("Blueslate", view)
@@ -39,6 +41,10 @@ def group():
     for action in entries:
         view.removeAction(action)
         menu.addAction(action)
+    for action in ours.values():
+        if action not in entries:
+            view.removeAction(action)
+            Gui.getMainWindow().addAction(action)   # keys that the user gave it work only in a widget
 
 
 def register():

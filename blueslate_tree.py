@@ -910,6 +910,11 @@ def set_wanted(on):
             a.setChecked(bool(on))
     except Exception:
         pass
+    changed()
+
+
+def changed():
+    """The setting was changed."""
     QtCore.QTimer.singleShot(0, update)
 
 
