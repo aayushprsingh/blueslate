@@ -8,6 +8,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ### Fixed
 
+- Bodies, variable sets and spreadsheets stay in the feature tree when a drawing, a link, a shape binder or an
+  expression uses them ([#16](https://github.com/bsmarcelo/blueslate/issues/16)).
 - Hide, Show, Suppress, Unsuppress and Appearance in the feature tree's menu apply to every selected row, not only the
   one under the pointer ([#18](https://github.com/bsmarcelo/blueslate/issues/18)).
 
