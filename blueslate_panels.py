@@ -56,6 +56,13 @@ def splitter_of(overlay):
                  if s.metaObject().className() == "Gui::OverlaySplitter"), None)
 
 
+def in_use(dock):
+    """Whether a panel is part of the user's layout, although it can be collapsed now."""
+    collapsed = ",".join(PARAM.GetString("Collapsed" + side, "") for side in ("OverlayLeft", "OverlayRight"))
+    return dock.toggleViewAction().isChecked() or overlay_of(dock) is not None \
+        or dock.objectName() in collapsed.split(",")
+
+
 def find_dock(mw, *names):
     for n in names:
         d = mw.findChild(QtWidgets.QDockWidget, n)
@@ -222,6 +229,14 @@ class Panels(QtCore.QObject):
         ribbon = blueslate_ribbon._ribbon
         if ribbon and ribbon.bar:
             ribbon.place_document_tabs()
+        self.note()
+        if one_panel():
+            self.follow_tool()
+        for run in listeners:
+            run()
+
+    def note(self):
+        """Remember what each view shows, for the next resize."""
         for p in list(self.ports):
             try:
                 if p.isVisible() and p not in self.resizing:
@@ -229,8 +244,14 @@ class Panels(QtCore.QObject):
             except RuntimeError:
                 self.ports.remove(p)
                 self.known.pop(p, None)
-        if not one_panel():
-            return
+
+    def stay(self):
+        """A panel was just opened or closed, and the view stays as it is."""
+        self.settle.stop()
+        self.resizing.clear()
+        self.note()
+
+    def follow_tool(self):
         # FreeCAD restores an overlay's saved sizes when it first shows it, so look again then
         overlay = overlay_of(self.docks()[0])
         now = busy(), bool(overlay and overlay.isVisible())
@@ -256,7 +277,7 @@ class Panels(QtCore.QObject):
     def docks(self):
         tree = find_dock(self.mw, "Tree view", "Model")
         visible = [find_dock(self.mw, n) for n in ("Tree view", "Model")]
-        tree = next((d for d in visible if d and d.toggleViewAction().isChecked()), tree)
+        tree = next((d for d in visible if d and in_use(d)), tree)
         return tree, find_dock(self.mw, "Tasks"), find_dock(self.mw, "Property view")
 
     def together(self, a, b):
@@ -423,6 +444,7 @@ class Panels(QtCore.QObject):
 
 
 _panels = None
+listeners = []                                 # run after each look at the panels
 
 
 def update():
@@ -440,8 +462,8 @@ def update():
 
 
 class Toggle:
-    def __init__(self, text, tip, key):
-        self.text, self.tip, self.key = text, tip, key
+    def __init__(self, text, tip, key, effect=None):
+        self.text, self.tip, self.key, self.effect = text, tip, key, effect
 
     def GetResources(self):
         return {"MenuText": self.text, "ToolTip": self.tip, "Checkable": PARAM.GetBool(self.key, True)}
@@ -451,8 +473,8 @@ class Toggle:
 
     def Activated(self, state=0):
         PARAM.SetBool(self.key, bool(state))
-        if self.key == "OnePanel":
-            changed()
+        if self.effect:
+            self.effect()
 
 
 def changed():
@@ -463,7 +485,8 @@ def changed():
 
 def register():
     Gui.addCommand("Blueslate_OnePanel", Toggle(
-        "One Panel at a Time", "Shows a tool's Tasks panel in place of the tree, and properties as a tab", "OnePanel"))
+        "One Panel at a Time", "Shows a tool's Tasks panel in place of the tree, and properties as a tab", "OnePanel",
+        changed))
     Gui.addCommand("Blueslate_FitFree", Toggle(
         "Fit Beside Panels", "Fits and keeps the model in the part of the view that panels leave free", "FitFree"))
     QtCore.QTimer.singleShot(50, update)       # after the feature tree is in place

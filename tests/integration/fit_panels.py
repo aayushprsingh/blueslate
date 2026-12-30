@@ -106,6 +106,7 @@ def check_interrupted(body):
 
 def main():
     doc = new_part()
+    trigger("Blueslate_CollapsePanels")        # this is about the model beside open panels
     body = doc.getObject("Body")
     view().setCameraType("Orthographic")
     wait(1000)

@@ -219,6 +219,7 @@ def main():
     runs.stop()
     reset_view()
     check_place()
+    trigger("Blueslate_CollapsePanels")        # with a panel beside the view
     resize_window(760, 900)
     reset_view()
     open_bar()
@@ -226,6 +227,7 @@ def main():
     shot("narrow")
     check_place()
     resize_window()
+    trigger("Blueslate_CollapsePanels")
     reset_view()
     check_closing(doc)
     check_fading()

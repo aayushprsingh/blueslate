@@ -28,6 +28,7 @@ def check_edges(when):
 
 def main():
     doc = new_part()
+    trigger("Blueslate_CollapsePanels")        # this is about the width of open panels
     check(all(panel(s) and panel(s).count() for s in SIDES), "There are no panels at both sides")
     check(widths() == OWN, f"The panels start at {widths()}")
     for tool, side in ((False, "OverlayLeft"), (False, "OverlayRight"), (True, "OverlayRight")):

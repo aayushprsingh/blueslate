@@ -2963,6 +2963,17 @@ QFrame#SelectionBar { background-color: @PrimaryColor; border: 1px solid @Genera
 QToolButton#SelectionButton { background-color: transparent; border: none; border-radius: 6px; padding: 5px; }
 QToolButton#SelectionButton:hover { background-color: @AccentHoverColor; }
 
+/* The button of collapsed panels (blueslate_collapse.py) */
+QToolButton#PanelButton {
+  background-color: @PrimaryColor;
+  border: 1px solid @GeneralBorderColor;
+  border-radius: 8px;
+  padding: 0px;
+  qproperty-icon: url(qss:blueslate_images/panel-list-@BlueslateVariant.svg);
+}
+QToolButton#PanelButton:hover { background-color: @AccentHoverColor; }
+QToolButton#PanelButton:checked { background-color: @AccentBackgroundColor; border-color: @AccentColor; }
+
 /* Trees: connector lines, compact rows */
 QTreeWidget#FeatureTree { border: none; background-color: @PrimaryColor; show-decoration-selected: 0; }
 #FeatureTreePanel { background-color: @PrimaryColor; }

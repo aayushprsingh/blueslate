@@ -32,6 +32,7 @@ TIMEOUT = 240                                  # seconds for one FreeCAD process
 MODULES = ("InitGui.py", "package.xml", "blueslate_ribbon.py", "blueslate_tree.py", "blueslate_zoom.py",
            "blueslate_panels.py", "blueslate_shortcuts.py", "blueslate_compact.py", "blueslate_selection.py",
            "blueslate_reorder.py", "blueslate_cube.py", "blueslate_menu.py", "blueslate_settings.py",
+           "blueslate_collapse.py",
            "Blueslate Dark", "Blueslate Light", "resources")
 
 Scenario = collections.namedtuple("Scenario", "name script layout theme folder phases link move options")
@@ -91,6 +92,14 @@ SCENARIOS = [
     scenario("compact_sides", layout="floating-combined", right="Tasks,", width=400),
     scenario("compact_ribbon", layout="docked-combined"),
     scenario("compact_restart", layout="floating-combined", phases=4, width=568),
+    *(scenario(f"{name}[{x}]", layout=x, theme=theme, width=300) for name in ("collapse", "collapse_tools")
+      for x, theme in zip(LAYOUTS, ("Blueslate Dark", "Blueslate Light") * 2)),
+    *(scenario(f"{name}[right]", layout="floating-combined", width=300, right="Model,Tasks,", plain=True)
+      for name in ("collapse", "collapse_tools")),
+    scenario("collapse_restart[floating]", layout="floating-combined", phases=4, width=300),
+    scenario("collapse_restart[docked]", layout="docked-separate", theme="Blueslate Light", phases=4),
+    scenario("collapse_sides[floating]", layout="floating-separate", right="Property view,", width=300, plain=True),
+    scenario("collapse_sides[docked]", layout="docked-separate", theme="Blueslate Light"),
     scenario("selection_commands[solids]", layout="docked-combined", part="solids"),
     scenario("selection_commands[sketches]", layout="docked-combined", part="sketches"),
     scenario("selection_toolbar", layout="floating-combined"),
@@ -154,6 +163,9 @@ def write_profile(profile, case):
             put(root, path, "Widgets", widgets)
             put(root, path, "Width", case.options.get("width", 320))
             put(root, path, "Sizes", ",".join(["300"] * widgets.count(",")))
+            if case.options.get("plain"):      # at the right FreeCAD hides panels while no tool is open
+                put(root, path, "TaskShow", False)
+                put(root, path, "Transparent", False)
     ET.ElementTree(top).write(profile / "user.cfg", encoding="UTF-8", xml_declaration=True)
 
 

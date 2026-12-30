@@ -11,8 +11,8 @@ from checks import press  # noqa: E402
 
 
 ORDER = ["Ribbon", "Feature Tree", "Settings…"]
-UNLISTED = ["Compact Mode", "Reorder by Dragging", "One Panel at a Time", "Fit Beside Panels", "Selection Toolbar",
-            "Shortcut Box"]                    # on the settings page
+UNLISTED = ["Compact Mode", "Collapse Panels", "Reorder by Dragging", "One Panel at a Time", "Fit Beside Panels",
+            "Selection Toolbar", "Shortcut Box"]   # on the settings page
 
 
 def texts(menu):

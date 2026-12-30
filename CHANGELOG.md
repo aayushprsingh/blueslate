@@ -6,6 +6,12 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- In a narrow window, side panels collapse into a button when they would leave less than 600 px for the model. Click the
+  button to open and close them. Panels still open for tools, and come back when the window grows. Switch it off with
+  Collapse Panels in View > Blueslate > Settings.
+
 ### Fixed
 
 - The model could end up beside the middle of the free area when the window was resized with a panel floating at the

@@ -24,6 +24,7 @@ DEFAULTS = {
     "Ribbon": True, "Tabs": blueslate_ribbon.DEFAULT_TABS,
     "FeatureTree": True, "ReorderFeatures": True,
     "OnePanel": True, "FitFree": True, "CompactMode": blueslate_compact.MODES[0],
+    "CollapsePanels": True,
     "ZoomSmooth": True, "ZoomDuration": 130, "ZoomDrift": 30,
     "SelectionToolbar": True, "ShortcutBox": True, "ShortcutKey": blueslate_shortcuts.DEFAULT_KEY,
     **{"Shortcuts" + kind: names for kind, names in blueslate_shortcuts.SETS.items()},
@@ -32,14 +33,16 @@ RANGES = {"ZoomDuration": (40, 400), "ZoomDrift": (0, 100)}
 # The switches among the commands, whose ticks must follow
 COMMANDS = {
     "Ribbon": "ToggleRibbon", "FeatureTree": "ToggleFeatureTree", "ReorderFeatures": "ToggleReorder",
-    "OnePanel": "OnePanel", "FitFree": "FitFree", "SelectionToolbar": "ToggleSelectionToolbar",
+    "OnePanel": "OnePanel", "FitFree": "FitFree", "CollapsePanels": "CollapsePanels",
+    "SelectionToolbar": "ToggleSelectionToolbar",
     "ShortcutBox": "ToggleShortcutBox",
 }
 # What must run after a change. The other settings are read each time they are needed.
 EFFECTS = {
     "Ribbon": blueslate_ribbon.changed, "Tabs": blueslate_ribbon.changed,
     "FeatureTree": blueslate_tree.changed, "OnePanel": blueslate_panels.changed,
-    "CompactMode": blueslate_compact.changed, "SelectionToolbar": blueslate_selection.update,
+    "CompactMode": blueslate_compact.changed, "CollapsePanels": blueslate_compact.changed,
+    "SelectionToolbar": blueslate_selection.update,
     "ShortcutBox": blueslate_shortcuts.changed, "ShortcutKey": blueslate_shortcuts.changed,
 }
 
@@ -330,7 +333,9 @@ class Dialog(QtWidgets.QDialog):
                          "Shows a tool's Tasks panel in place of the tree, and properties as a tab"),
               self.field("FitFree", Check("Fit beside panels"),
                          "Fits and keeps the model in the part of the view that panels leave free"),
-              ("Compact mode", compact))
+              ("Compact mode", compact),
+              self.field("CollapsePanels", Check("Collapse panels"), "In compact mode, collapses the side panels into "
+                         "a button when they leave less than 600 pixels for the model"))
         group("Zoom", smooth, ("Duration", duration),
               ("Drift to centre when zooming out", self.field("ZoomDrift", Slider("ZoomDrift", " %"))))
         layout.addStretch()

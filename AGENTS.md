@@ -16,7 +16,8 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 | `blueslate_zoom.py` | Smooth zoom and drift to the view centre |
 | `blueslate_shortcuts.py` | Shortcut box: its key, its command sets and the palette |
 | `blueslate_selection.py` | Selection toolbar: which commands suit a selection, and when it opens and closes |
-| `blueslate_compact.py` | Compact mode: when it is on, and the width of floating panels |
+| `blueslate_compact.py` | Compact mode: when it is on, the width of floating panels, and which sides collapse |
+| `blueslate_collapse.py` | Collapsing the panels at one side into a button. Compact mode decides when, in `choose` |
 | `blueslate_cube.py` | Gives the user's own navigation cube back under a stock theme |
 | `blueslate_menu.py` | Blueslate's submenu in the View menu, with its entries in a fixed order |
 | `blueslate_settings.py` | The settings page: every setting, its default, and what must run when it changes |
@@ -67,6 +68,11 @@ the build. Everything else is maintained by hand. Commit a change in `tools/` to
 - A floating panel's width belongs to FreeCAD: it ignores `resize()`, and saves every change as the user's own. Emit
   `dragMove` on its `OverlaySizeGrip`, and keep the earlier width yourself. Don't send the grip mouse events: FreeCAD
   passes them through a see-through panel when the pointer is over it.
+- FreeCAD shows a hidden floating panel again after every resize, change of focus and tool. Hide it in its `Show` event,
+  before it is drawn. Never use `toggleViewAction()` for it, which changes the saved layout.
+- Changing the workbench stores which panels are visible now, and so does closing the window. `mainWindowClosed` comes
+  just before that, but not after a crash, so also keep a list of the docked panels that you hid.
+- Beside the Start page, or without a document, FreeCAD hides floating panels itself unless they have the focus.
 - A panel floating at the right moves about 200 ms after a resize. Until then its place is wrong.
 - The actions of a command group are on the group's command. `getAction()` of its members is empty.
 - Part Design's commands are enabled whenever a document is open. They show an error dialog if the selection is outside
@@ -114,6 +120,7 @@ calls `run(main)` from `harness.py`. Never weaken a test to make it pass.
 - Move the real pointer to where a test clicks, as `click` in `harness.py` does. FreeCAD drops a press while the pointer
   is over an empty part of a floating panel, even if the event goes to another widget.
 - A rebuild deletes the feature tree's rows, so don't keep one across a wait.
+- Most commands do nothing until a document is open, also when a test triggers them.
 - `pivy` is often missing. Read the camera with `view.getCamera()`.
 
 To try a change by hand, use a throwaway profile:

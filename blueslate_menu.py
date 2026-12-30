@@ -9,7 +9,8 @@ from PySide import QtCore, QtWidgets
 
 ENTRIES = ("ToggleRibbon", "ToggleFeatureTree", "Settings")
 # These are on the settings page. A command only gets an action in a menu, so they are added and then taken out.
-UNLISTED = ("CompactMode", "ToggleReorder", "OnePanel", "FitFree", "ToggleSelectionToolbar", "ToggleShortcutBox")
+UNLISTED = ("CompactMode", "CollapsePanels", "ToggleReorder", "OnePanel", "FitFree", "ToggleSelectionToolbar",
+            "ToggleShortcutBox")
 
 
 class MenuEntries:
