@@ -317,11 +317,6 @@ class ToggleSelectionToolbar:
         update()
 
 
-class MenuEntry:
-    def modifyMenuBar(self):
-        return [{"insert": "Blueslate_ToggleSelectionToolbar", "menuItem": "Std_DockViewMenu", "after": ""}]
-
-
 _toolbar = None
 
 
@@ -340,5 +335,4 @@ def update():
 
 def register():
     Gui.addCommand("Blueslate_ToggleSelectionToolbar", ToggleSelectionToolbar())
-    Gui.addWorkbenchManipulator(MenuEntry())
     QtCore.QTimer.singleShot(0, update)
