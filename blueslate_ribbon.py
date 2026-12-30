@@ -353,18 +353,21 @@ class Ribbon(QtCore.QObject):
 
     def set_document_tabs(self, side):
         mdi = self.mw.findChild(QtWidgets.QMdiArea)
-        if mdi:
-            mdi.setTabPosition(side)
+        if not mdi or mdi.tabPosition() == side:
+            return
+        # FreeCAD asks the tab bar itself for close buttons. Qt forgets that when it moves the tabs.
+        tabs = mdi.findChild(QtWidgets.QTabBar)
+        closable = bool(tabs) and tabs.tabsClosable()
+        mdi.setTabPosition(side)
+        if tabs:
+            tabs.setTabsClosable(closable)
 
     def place_document_tabs(self):
         """Above the view, unless a panel floating at the left or top would cover them."""
         covered = any(w.metaObject().className() == "Gui::OverlayTabWidget" and w.count()
                       and w.objectName() in ("OverlayLeft", "OverlayTop")
                       for w in self.mw.findChildren(QtWidgets.QTabWidget))
-        side = QtWidgets.QTabWidget.South if covered else QtWidgets.QTabWidget.North
-        mdi = self.mw.findChild(QtWidgets.QMdiArea)
-        if mdi and mdi.tabPosition() != side:
-            mdi.setTabPosition(side)
+        self.set_document_tabs(QtWidgets.QTabWidget.South if covered else QtWidgets.QTabWidget.North)
 
     def build(self):
         self.bar = QtWidgets.QToolBar("Ribbon", self.mw)

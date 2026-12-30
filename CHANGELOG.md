@@ -12,6 +12,8 @@ All notable changes to Blueslate are listed here. The format follows
   expression uses them ([#16](https://github.com/bsmarcelo/blueslate/issues/16)).
 - The ribbon follows Size of toolbar icons in Preferences. The medium size looks as before
   ([#24](https://github.com/bsmarcelo/blueslate/issues/24)).
+- Document tabs keep their close buttons while the ribbon is on, and after switching it off or choosing a FreeCAD theme
+  ([#17](https://github.com/bsmarcelo/blueslate/issues/17)).
 
 ## [0.0.9] - 2026-12-29
 
