@@ -6,6 +6,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.0.13] - 2026-12-30
+
 ### Fixed
 
 - Command search lists the entries of a group, such as Draw Style: Wireframe or Array Tools: Polar Array. Before, it
