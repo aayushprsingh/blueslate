@@ -774,6 +774,13 @@ def set_properties(on):
         _panel.take_properties() if on else _panel.return_properties()
 
 
+def keep_focus(old, new):
+    """Hand the focus over before `old` is hidden. Qt gives it to the Start page otherwise, which changes the tab."""
+    focus = QtWidgets.QApplication.focusWidget()
+    if focus and (focus is old or old.isAncestorOf(focus)):
+        new.setFocus()
+
+
 def install():
     global _panel
     native = native_tree()
@@ -789,10 +796,12 @@ def install():
         rest = [round(sum(sizes) * 0.35 / max(len(sizes) - 1, 1))] * len(sizes)
         rest[at] = 0
         rest.insert(at, round(sum(sizes) * 0.65))
+        keep_focus(native, _panel.tree)
         native.hide()
         host.setSizes(rest)
     else:                                      # a separate Tree View panel
         host.layout().addWidget(_panel, 0, 0)
+        keep_focus(native, _panel.tree)
         native.hide()
     return True
 
@@ -813,9 +822,10 @@ def update():
         _panel.schedule()
         rearrange()
     elif not on and _panel:
+        _panel.native.show()
+        keep_focus(_panel, _panel.native.findChild(QtWidgets.QTreeView) or _panel.native)
         _panel.return_properties()
         host = _panel.parentWidget()
-        _panel.native.show()
         if isinstance(host, QtWidgets.QSplitter):
             sizes = _panel.native_sizes
             sizes.insert(host.indexOf(_panel), 0)
