@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The model could end up beside the middle of the free area when the window was resized with a panel floating at the
+  right, if FreeCAD was late to move that panel.
+
 ## [0.0.14] - 2026-12-30
 
 ### Added

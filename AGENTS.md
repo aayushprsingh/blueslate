@@ -67,6 +67,7 @@ the build. Everything else is maintained by hand. Commit a change in `tools/` to
 - A floating panel's width belongs to FreeCAD: it ignores `resize()`, and saves every change as the user's own. Emit
   `dragMove` on its `OverlaySizeGrip`, and keep the earlier width yourself. Don't send the grip mouse events: FreeCAD
   passes them through a see-through panel when the pointer is over it.
+- A panel floating at the right moves about 200 ms after a resize. Until then its place is wrong.
 - The actions of a command group are on the group's command. `getAction()` of its members is empty.
 - Part Design's commands are enabled whenever a document is open. They show an error dialog if the selection is outside
   the active body, so call `setActiveObject("pdbody", ...)` first.

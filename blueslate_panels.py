@@ -174,6 +174,7 @@ class Panels(QtCore.QObject):
         self.known = {}                        # port -> (size, free rectangle) before a resize
         self.resizing = set()
         self.ports = []
+        self.waited = 0
         self.glide = None
         self.moves = QtCore.QTimer(self, interval=16)
         self.moves.timeout.connect(self.glide_step)
@@ -365,7 +366,21 @@ class Panels(QtCore.QObject):
             self.resized()
         self.finish()
 
+    def late(self):
+        """Whether the panel at the right isn't at the view's edge yet. FreeCAD moves it 200 ms after a resize, or
+        later if something else happens meanwhile."""
+        panel = self.mw.findChild(QtWidgets.QTabWidget, "OverlayRight")
+        if not panel or not panel.count() or not panel.isVisible():
+            return False
+        gap = App.ParamGet("User parameter:BaseApp/MainWindow/DockWindows/OverlayRight").GetInt("Offset3", 0)
+        return abs(self.mdi.geometry().right() - panel.geometry().right() - gap) > 2
+
     def resized(self):
+        if self.late() and self.waited < 5:
+            self.waited += 1
+            self.settle.start()
+            return
+        self.waited = 0
         ports, self.resizing = self.resizing, set()
         for port in ports:
             try:
