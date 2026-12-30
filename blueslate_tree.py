@@ -17,8 +17,10 @@ NAME, KIND, KEY = Qt.UserRole, Qt.UserRole + 1, Qt.UserRole + 2   # object name,
 PLANES = (("XZ_Plane", "Front Plane"), ("XY_Plane", "Top Plane"), ("YZ_Plane", "Right Plane"), ("Origin", "Origin"))
 WATCHED = {"Label", "Group", "Tip", "Visibility", "Suppressed", "Profile", "ShapeMaterial", "Sections",
            "Spine", "Transformations", "FullyConstrained", "LinkedObject", "Base", "Tool", "Objects", "Shapes"}
-COLORS = {"Dark": dict(dim="#6b7382", error="#f06460", bar="#3a88ee", card="#272b34", edge="#3f4552"),
-          "Light": dict(dim="#8a94a3", error="#d63636", bar="#2678da", card="#fafbfc", edge="#d0d4dc")}
+COLORS = {"Dark": dict(dim="#6b7382", error="#f06460", bar="#3a88ee", card="#272b34", edge="#3f4552",
+                       soft="#2a466e"),
+          "Light": dict(dim="#8a94a3", error="#d63636", bar="#2678da", card="#fafbfc", edge="#d0d4dc",
+                        soft="#d6e6fa")}
 
 
 def find_icon(*names):
@@ -109,12 +111,37 @@ def roll_to(body, tip):
 
 
 class RowDelegate(QtWidgets.QStyledItemDelegate):
-    """Draws the rollback bar and keeps the other rows at an even height."""
+    """Draws the rollback bar, marks the selected rows and the one being edited, and keeps rows at an even height."""
+
+    def edited(self, index):
+        name = self.parent().editing
+        return bool(name) and index.siblingAtColumn(0).data(NAME) == name \
+            and index.siblingAtColumn(0).data(KIND) in ("step", "object")
+
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)
+        if self.edited(index):
+            option.state &= ~(QtWidgets.QStyle.State_MouseOver | QtWidgets.QStyle.State_Selected)   # it has its own
+            if index.column() == 0:
+                option.text += "  (editing)"   # only drawn, so that renaming and the filter don't see it
 
     def paint(self, painter, option, index):
-        if index.data(KIND) != "bar":
-            return super().paint(painter, option, index)
         view = self.parent()
+        if index.data(KIND) != "bar":
+            first, edited = index.column() == 0, self.edited(index)
+            strip = QtCore.QRectF(1, option.rect.top() + 1, view.viewport().width() - 2, option.rect.height() - 2)
+            painter.setRenderHint(QtGui.QPainter.Antialiasing)
+            painter.setPen(Qt.NoPen)
+            if first and edited:
+                painter.setBrush(QtGui.QColor(colors()["soft"]))
+                painter.drawRoundedRect(strip, 4, 4)
+            super().paint(painter, option, index)
+            if first and (edited or option.state & QtWidgets.QStyle.State_Selected):
+                strip.setWidth(3)
+                painter.setPen(Qt.NoPen)
+                painter.setBrush(QtGui.QColor(colors()["bar"]))
+                painter.drawRoundedRect(strip, 1.5, 1.5)
+            return
         y = option.rect.center().y()
         painter.fillRect(QtCore.QRect(6, y - 1, view.viewport().width() - 12, 3), QtGui.QColor(colors()["bar"]))
 
@@ -154,6 +181,7 @@ class Tree(QtWidgets.QTreeWidget):
         self.pressed = None                    # (feature name, position) until the drag begins
         self.feature = None                    # the row of the feature being dragged
         self.reasons = {}                      # feature name to go behind -> why not
+        self.editing = None                    # name of the object that is open for editing
         self.eyes = None                       # icons for shown and hidden
         self.eye = None                        # (feature name, whether to show it, y) after a press on an eye
         self.passed = []                       # names of the rows passed since then
@@ -468,6 +496,7 @@ class FeatureTree(QtWidgets.QWidget):
         self.moving = False                    # a feature is being moved
         self.rebuild_timer = self.once(60, self.rebuild)
         self.select_timer = self.once(30, self.selection_from_freecad)
+        self.edit_timer = self.once(30, self.mark_edited)
         t = self.tree
         t.itemSelectionChanged.connect(self.selection_to_freecad)
         t.itemDoubleClicked.connect(self.edit)
@@ -662,6 +691,7 @@ class FeatureTree(QtWidgets.QWidget):
             self.busy = False
             self.tree.setUpdatesEnabled(True)
         self.apply_filter()
+        self.mark_edited()
         self.tree.verticalScrollBar().setValue(scroll)
         self.selection_from_freecad()
 
@@ -888,6 +918,15 @@ class FeatureTree(QtWidgets.QWidget):
                 doc.commitTransaction()
         self.schedule()
 
+    def mark_edited(self):
+        """Look up what is open for editing. FreeCAD's signal comes before the document knows."""
+        try:
+            opened = Gui.ActiveDocument.getInEdit() if Gui.ActiveDocument else None
+            self.tree.editing = opened.Object.Name if opened else None
+        except (AttributeError, ReferenceError, RuntimeError):
+            self.tree.editing = None
+        self.tree.viewport().update()
+
     def edit(self, item, column=0):
         obj, kind = self.object(item), item.data(0, KIND)
         if column == 1 or not obj or kind == "bar":
@@ -1036,8 +1075,19 @@ class Watcher:
     def clearSelection(self, *_): self.tree.select_timer.start()
 
 
+class EditWatcher:
+    """Listens to edit mode, which only FreeCAD's interface side reports."""
+
+    def __init__(self, tree):
+        self.tree = tree
+
+    def slotInEdit(self, view): self.tree.edit_timer.start()
+    def slotResetEdit(self, view): self.tree.edit_timer.start()
+
+
 _panel = None
 _watcher = None
+_edit_watcher = None
 
 
 def native_tree():
@@ -1097,7 +1147,7 @@ def install():
 
 def update():
     """Show the feature tree when it is wanted and a Blueslate theme is active."""
-    global _panel, _watcher
+    global _panel, _watcher, _edit_watcher
     theme = App.ParamGet("User parameter:BaseApp/Preferences/MainWindow").GetString("Theme", "")
     on = theme.startswith("Blueslate ") and PARAM.GetBool("FeatureTree", True)
     if _panel and lost():
@@ -1107,6 +1157,8 @@ def update():
             return
         _watcher = Watcher(_panel)
         App.addDocumentObserver(_watcher)
+        _edit_watcher = EditWatcher(_panel)
+        Gui.addDocumentObserver(_edit_watcher)
         Gui.Selection.addObserver(_watcher)
         _panel.schedule()
         rearrange()
@@ -1128,11 +1180,12 @@ def update():
 
 
 def forget():
-    global _panel, _watcher
+    global _panel, _watcher, _edit_watcher
     if _watcher:
         App.removeDocumentObserver(_watcher)
         Gui.Selection.removeObserver(_watcher)
-    _panel = _watcher = None
+        Gui.removeDocumentObserver(_edit_watcher)
+    _panel = _watcher = _edit_watcher = None
 
 
 def rearrange():
