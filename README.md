@@ -26,7 +26,7 @@ To remove Blueslate, choose another theme, close FreeCAD and delete the folder.
 ## Features
 
 The ribbon, feature tree, reordering, shortcut box, selection toolbar, compact mode, zoom and panel features can each be
-switched off in the **View** menu.
+switched off in **View > Blueslate**.
 
 ### Ribbon
 
@@ -81,7 +81,7 @@ or forward.
 
 - `(-)` marks a sketch that is not fully constrained.
 - Double-click edits, `F2` renames, and the eye shows or hides.
-- For FreeCAD's own tree, use the button beside the filter or View > Feature Tree.
+- For FreeCAD's own tree, use the button beside the filter or View > Blueslate > Feature Tree.
 
 Drag a feature to change its place in the body. A dashed line shows where it will land, and `Escape` cancels.
 
@@ -94,7 +94,7 @@ Drag a feature to change its place in the body. A dashed line shows where it wil
 - **Check the result.** A new order can change the shape even when nothing fails: a fillet that comes before a pocket is
   cut by it. Blueslate doesn't check other files that use the part.
 - It doesn't work while a tool, a sketch or the filter is in use, between bodies, or below the rollback bar.
-- To switch it off, use View > Reorder by Dragging.
+- To switch it off, use View > Blueslate > Reorder by Dragging.
 
 ### Panels
 
@@ -121,7 +121,7 @@ right get narrower, so that more room is left for the model. Your own widths com
 
 ![Compact mode in a 760 px window](docs/images/compact.png)
 
-- Choose Automatic, Always or Never in View > Compact Mode.
+- Choose Automatic, Always or Never in View > Blueslate > Compact Mode.
 - Floating side panels take 45% of the view's width at most, shared if there are panels at both sides, but each keeps at
   least 210 px. Docked panels don't change.
 - If you drag a panel's edge in compact mode, that width stays until compact mode ends.
@@ -133,7 +133,8 @@ right get narrower, so that more room is left for the model. Your own widths com
 ### Zoom
 
 Scrolling zooms smoothly, and zooming out drifts towards the view centre. Adjust or switch off both in
-View > Zoom Settings. The size of each step is FreeCAD's own: Preferences > Display > Navigation > Zoom step.
+View > Blueslate > Zoom Settings. The size of each step is FreeCAD's own: Preferences > Display > Navigation >
+Zoom step.
 
 ### Icons
 

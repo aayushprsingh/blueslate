@@ -50,9 +50,7 @@ def interface():
 
 
 def in_view_menu(command):
-    menu = next(a.menu() for a in mw().menuBar().actions() if a.text() == "&View")
-    menu.aboutToShow.emit()
-    return action(command) in menu.actions()
+    return action(command) in blueslate_menu().actions()
 
 
 def check_ribbon(on):
@@ -125,7 +123,7 @@ def main():
     check(interface()["icons"] != stock["icons"], "The icon setting did not change")
 
     for command in SWITCHES:
-        check(in_view_menu(command), f"{command} is not in the View menu")
+        check(in_view_menu(command), f"{command} is not in View > Blueslate")
 
     for on in (False, True):
         trigger("Blueslate_ToggleRibbon")

@@ -9,14 +9,9 @@ Size: **S** is hours, **M** is a few days, **L** is longer.
 
 ### 8. One settings page (M)
 
-The View menu has nine Blueslate entries, and more features would add more.
+View > Blueslate has nine entries, and more features would add more.
 
 - Put all options on one page, and keep only the switches people use often in the menu.
-- In the dropdown menu, group them into an option like:
-  - Blueslate
-    - option 1
-    - option 2
-    - ...
 
 ### 9. Sketch view (S)
 

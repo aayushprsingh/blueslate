@@ -336,7 +336,7 @@ class FeatureTree(QtWidgets.QWidget):
         self.filter.textChanged.connect(self.apply_filter)
         swap = QtWidgets.QToolButton(self)
         swap.setIcon(find_icon("tree-doc-multi"))
-        swap.setToolTip("Show FreeCAD's own tree (View > Feature Tree brings this one back)")
+        swap.setToolTip("Show FreeCAD's own tree (View > Blueslate > Feature Tree brings this one back)")
         swap.setAutoRaise(True)
         swap.clicked.connect(lambda: set_wanted(False))
         top.addWidget(self.filter)

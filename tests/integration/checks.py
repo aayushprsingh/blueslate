@@ -134,7 +134,7 @@ def drag_edge(width):
 
 
 def compact_choices():
-    """The three choices in the View menu, by name."""
+    """The three choices in View > Blueslate, by name."""
     return {a.text(): a for a in Gui.Command.get("Blueslate_CompactMode").getAction()}
 
 

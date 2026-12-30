@@ -134,6 +134,19 @@ def workbench(name):
     wait(700)
 
 
+def menu_of(parent, name):
+    """The submenu of a menu or menu bar whose title is `name`, or None."""
+    return next((a.menu() for a in parent.actions() if a.menu() and a.text().replace("&", "") == name), None)
+
+
+def blueslate_menu():
+    view = menu_of(mw().menuBar(), "View")
+    view.aboutToShow.emit()
+    menu = menu_of(view, "Blueslate")
+    check(menu is not None, "The View menu has no Blueslate submenu")
+    return menu
+
+
 # widgets -------------------------------------------------------------------
 def click(widget, pos=None, double=False):
     point = pos if pos is not None else widget.rect().center()
