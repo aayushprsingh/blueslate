@@ -620,6 +620,11 @@ class FeatureTree(QtWidgets.QWidget):
             origin.Visibility = True
         obj.Visibility = show
 
+    def set_shown(self, objects, show):
+        for obj in objects:
+            if is_shown(obj) != show:
+                self.toggle_visibility(obj)
+
     def edit(self, item, column=0):
         obj, kind = self.object(item), item.data(0, KIND)
         if column == 1 or not obj or kind == "bar":
@@ -644,11 +649,18 @@ class FeatureTree(QtWidgets.QWidget):
         self.schedule()
 
     @staticmethod
-    def command(name, obj=None):
-        if obj:
+    def command(name, *objects):
+        if objects:
             Gui.Selection.clearSelection()
-            Gui.Selection.addSelection(obj)
+            for obj in objects:
+                Gui.Selection.addSelection(obj)
         Gui.runCommand(name)
+
+    def chosen(self, item):
+        """The objects a menu entry is for: the whole selection, if the row that was clicked is part of it."""
+        rows = self.tree.selectedItems() if item.isSelected() else [item]
+        found = {r.data(0, NAME): self.object(r) for r in rows if r.data(0, KIND) not in ("bar", "material")}
+        return [o for o in found.values() if o]
 
     def roll(self, body, name):
         doc = self.doc()
@@ -681,6 +693,7 @@ class FeatureTree(QtWidgets.QWidget):
         if not obj or item.data(0, KIND) == "bar":
             return
         kind = item.data(0, KIND)
+        chosen = self.chosen(item)
         m = QtWidgets.QMenu(self)
         if kind == "material":
             m.addAction("Edit Material", lambda: self.command("Std_SetMaterial", obj))
@@ -696,9 +709,10 @@ class FeatureTree(QtWidgets.QWidget):
             if sketch and kind == "step":
                 m.addAction("Edit Sketch", lambda: sketch.ViewObject.doubleClicked())
             m.addSeparator()
-            m.addAction("Hide" if is_shown(obj) else "Show", lambda: self.toggle_visibility(obj))
+            m.addAction("Hide" if is_shown(obj) else "Show", lambda: self.set_shown(chosen, not is_shown(obj)))
             if hasattr(obj, "Suppressed") and kind == "step":
-                m.addAction("Unsuppress" if obj.Suppressed else "Suppress", lambda: self.suppress(obj))
+                m.addAction("Unsuppress" if obj.Suppressed else "Suppress",
+                            lambda: self.suppress(chosen, not obj.Suppressed))
             if kind == "step":
                 body = next((b for b in obj.InList if is_a(b, "PartDesign::Body") and obj in b.Group), None)
                 if body:
@@ -713,7 +727,7 @@ class FeatureTree(QtWidgets.QWidget):
             m.addAction("Zoom to Selection", lambda: Gui.runCommand("Std_ViewFitSelection"))
             m.addAction("Normal To", lambda: Gui.runCommand("Std_AlignToSelection"))
             if kind != "plane":
-                m.addAction("Appearance", lambda: self.command("Std_SetAppearance", obj))
+                m.addAction("Appearance", lambda: self.command("Std_SetAppearance", *chosen))
                 m.addSeparator()
                 if item.flags() & Qt.ItemIsEditable:
                     m.addAction("Rename", lambda: self.tree.editItem(item, 0))
@@ -723,11 +737,14 @@ class FeatureTree(QtWidgets.QWidget):
         self.open_menu = m
 
     @staticmethod
-    def suppress(obj):
-        obj.Document.openTransaction("Suppress")
-        obj.Suppressed = not obj.Suppressed
-        obj.Document.recompute()
-        obj.Document.commitTransaction()
+    def suppress(objects, on):
+        doc = objects[0].Document
+        doc.openTransaction("Suppress")
+        for obj in objects:
+            if is_solid_step(obj) and hasattr(obj, "Suppressed"):
+                obj.Suppressed = on
+        doc.recompute()
+        doc.commitTransaction()
 
 
 class Watcher:
@@ -782,6 +799,13 @@ def set_properties(on):
         _panel.take_properties() if on else _panel.return_properties()
 
 
+def keep_focus(old, new):
+    """Hand the focus over before `old` is hidden. Qt gives it to the Start page otherwise, which changes the tab."""
+    focus = QtWidgets.QApplication.focusWidget()
+    if focus and (focus is old or old.isAncestorOf(focus)):
+        new.setFocus()
+
+
 def install():
     global _panel
     native = native_tree()
@@ -797,10 +821,12 @@ def install():
         rest = [round(sum(sizes) * 0.35 / max(len(sizes) - 1, 1))] * len(sizes)
         rest[at] = 0
         rest.insert(at, round(sum(sizes) * 0.65))
+        keep_focus(native, _panel.tree)
         native.hide()
         host.setSizes(rest)
     else:                                      # a separate Tree View panel
         host.layout().addWidget(_panel, 0, 0)
+        keep_focus(native, _panel.tree)
         native.hide()
     return True
 
@@ -821,9 +847,10 @@ def update():
         _panel.schedule()
         rearrange()
     elif not on and _panel:
+        _panel.native.show()
+        keep_focus(_panel, _panel.native.findChild(QtWidgets.QTreeView) or _panel.native)
         _panel.return_properties()
         host = _panel.parentWidget()
-        _panel.native.show()
         if isinstance(host, QtWidgets.QSplitter):
             sizes = _panel.native_sizes
             sizes.insert(host.indexOf(_panel), 0)
@@ -872,12 +899,6 @@ class ToggleFeatureTree:
         set_wanted(state)
 
 
-class MenuEntry:
-    def modifyMenuBar(self):
-        return [{"insert": "Blueslate_ToggleFeatureTree", "menuItem": "Std_DockViewMenu", "after": ""}]
-
-
 def register():
     Gui.addCommand("Blueslate_ToggleFeatureTree", ToggleFeatureTree())
-    Gui.addWorkbenchManipulator(MenuEntry())
     QtCore.QTimer.singleShot(0, update)

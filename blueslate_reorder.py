@@ -349,11 +349,5 @@ class ToggleReorder:
         PARAM.SetBool("ReorderFeatures", bool(state))
 
 
-class MenuEntry:
-    def modifyMenuBar(self):
-        return [{"insert": "Blueslate_ToggleReorder", "menuItem": "Std_DockViewMenu", "after": ""}]
-
-
 def register():
     Gui.addCommand("Blueslate_ToggleReorder", ToggleReorder())
-    Gui.addWorkbenchManipulator(MenuEntry())

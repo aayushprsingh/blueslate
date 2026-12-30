@@ -18,6 +18,7 @@ inside FreeCAD's own process, so a mistake here can crash the user's session and
 | `blueslate_selection.py` | Selection toolbar: which commands suit a selection, and when it opens and closes |
 | `blueslate_compact.py` | Compact mode: when it is on, and the width of floating panels |
 | `blueslate_cube.py` | Gives the user's own navigation cube back under a stock theme |
+| `blueslate_menu.py` | Blueslate's entries in the View menu, in a fixed order |
 | `blueslate_panels.py` | One panel at a time, fitting the model beside floating panels |
 | `Blueslate Dark/`, `Blueslate Light/` | One theme each: `.cfg` (preferences), `parameters/*.yaml` (interface colours), `Blueslate.qss`, `icons/`, `blueslate_images/`, `pre.FCMacro` (runs before the theme is applied) |
 | `resources/` | The add-on's own icon, named in `package.xml` |

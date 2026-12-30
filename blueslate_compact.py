@@ -159,11 +159,6 @@ def mark():
         action.setChecked(m == mode())
 
 
-class MenuEntry:
-    def modifyMenuBar(self):
-        return [{"insert": "Blueslate_CompactMode", "menuItem": "Std_DockViewMenu", "after": ""}]
-
-
 _compact = None
 
 
@@ -187,5 +182,4 @@ def register():
     for m in MODES:
         Gui.addCommand("Blueslate_Compact" + m, Choice(m))
     Gui.addCommand("Blueslate_CompactMode", CompactMode())
-    Gui.addWorkbenchManipulator(MenuEntry())
     QtCore.QTimer.singleShot(100, update)      # after the ribbon and the panels are in place

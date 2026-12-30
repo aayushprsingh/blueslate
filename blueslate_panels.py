@@ -440,16 +440,9 @@ class Toggle:
             _panels.reset()
 
 
-class MenuEntry:
-    def modifyMenuBar(self):
-        return [{"insert": "Blueslate_FitFree", "menuItem": "Std_DockViewMenu", "after": ""},
-                {"insert": "Blueslate_OnePanel", "menuItem": "Std_DockViewMenu", "after": ""}]
-
-
 def register():
     Gui.addCommand("Blueslate_OnePanel", Toggle(
         "One Panel at a Time", "Shows a tool's Tasks panel in place of the tree, and properties as a tab", "OnePanel"))
     Gui.addCommand("Blueslate_FitFree", Toggle(
         "Fit Beside Panels", "Fits and keeps the model in the part of the view that panels leave free", "FitFree"))
-    Gui.addWorkbenchManipulator(MenuEntry())
     QtCore.QTimer.singleShot(50, update)       # after the feature tree is in place
