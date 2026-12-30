@@ -7,12 +7,6 @@ Size: **S** is hours, **M** is a few days, **L** is longer.
 
 ## Later
 
-### 8. One settings page (M)
-
-View > Blueslate has nine entries, and more features would add more.
-
-- Put all options on one page, and keep only the switches people use often in the menu.
-
 ### 9. Sketch view (S)
 
 Look straight at the sketch when it opens, and go back to the earlier view when it closes.

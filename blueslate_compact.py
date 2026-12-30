@@ -147,9 +147,7 @@ class Choice:
 
     def Activated(self, *_):
         PARAM.SetString("CompactMode", self.name)
-        mark()
-        if _compact:
-            _compact.check()
+        changed()
 
 
 def mark():
@@ -176,6 +174,13 @@ def update():
             _compact = None
         for name in SIDES:                     # also when the theme changed while FreeCAD was closed
             Side(Gui.getMainWindow(), name).give_back()
+
+
+def changed():
+    """The setting was changed."""
+    mark()
+    if _compact:
+        _compact.check()
 
 
 def register():

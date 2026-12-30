@@ -315,6 +315,13 @@ def update():
         _shortcuts = None
 
 
+def changed():
+    """The switch or the key was changed."""
+    update()
+    if _shortcuts:
+        _shortcuts.check()
+
+
 def register():
     Gui.addCommand("Blueslate_ToggleShortcutBox", ToggleShortcutBox())
     QtCore.QTimer.singleShot(0, update)

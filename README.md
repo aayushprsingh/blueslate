@@ -25,8 +25,8 @@ To remove Blueslate, choose another theme, close FreeCAD and delete the folder.
 
 ## Features
 
-The ribbon, feature tree, reordering, shortcut box, selection toolbar, compact mode, zoom and panel features can each be
-switched off in **View > Blueslate**.
+Each feature can be changed or switched off in **View > Blueslate > Settings**. The ribbon and the feature tree also
+have a switch in View > Blueslate, and `Ctrl+K` finds the others.
 
 ### Ribbon
 
@@ -36,8 +36,7 @@ Press `Ctrl+K` to search commands.
 ![Command search](docs/images/command-search.png)
 
 - Hide a group in View > Toolbars, as usual. Toolbars moved to another edge stay as normal toolbars.
-- Choose the tabs in Tools > Edit parameters > BaseApp/Preferences/Mod/Blueslate, text value `Tabs`, for example
-  `PartDesignWorkbench,SketcherWorkbench,AssemblyWorkbench`.
+- Choose the tabs and their order in View > Blueslate > Settings, under Workbench Tabs.
 
 ### Shortcut box
 
@@ -48,9 +47,8 @@ Press `Shift+S` to open common commands at the pointer. They depend on what is o
 - Click a command, press its number, or use the arrow keys and `Enter`. `Escape`, `Shift+S` or a click outside closes it.
 - It doesn't open while you type, including in the length field that FreeCAD shows after a line's first point.
 - In Draft and BIM, `Shift+S` stays FreeCAD's Snap Lock, so the box doesn't open there.
-- Change the key or the commands in Tools > Edit parameters > BaseApp/Preferences/Mod/Blueslate. Add the text values
-  `ShortcutKey`, for example `Ctrl+Shift+Y`, and `ShortcutsPart`, `ShortcutsSketch` or `ShortcutsAssembly`, for example
-  `PartDesign_Pad,PartDesign_Pocket`. Each list can have up to 10 commands.
+- Change the key or the commands in View > Blueslate > Settings, under Shortcut Box. Each list can have up to 10
+  commands.
 
 ### Selection toolbar
 
@@ -94,7 +92,7 @@ Drag a feature to change its place in the body. A dashed line shows where it wil
 - **Check the result.** A new order can change the shape even when nothing fails: a fillet that comes before a pocket is
   cut by it. Blueslate doesn't check other files that use the part.
 - It doesn't work while a tool, a sketch or the filter is in use, between bodies, or below the rollback bar.
-- To switch it off, use View > Blueslate > Reorder by Dragging.
+- To switch it off, use View > Blueslate > Settings.
 
 ### Panels
 
@@ -121,7 +119,7 @@ right get narrower, so that more room is left for the model. Your own widths com
 
 ![Compact mode in a 760 px window](docs/images/compact.png)
 
-- Choose Automatic, Always or Never in View > Blueslate > Compact Mode.
+- Choose Automatic, Always or Never in View > Blueslate > Settings.
 - Floating side panels take 45% of the view's width at most, shared if there are panels at both sides, but each keeps at
   least 210 px. Docked panels don't change.
 - If you drag a panel's edge in compact mode, that width stays until compact mode ends.
@@ -133,7 +131,7 @@ right get narrower, so that more room is left for the model. Your own widths com
 ### Zoom
 
 Scrolling zooms smoothly, and zooming out drifts towards the view centre. Adjust or switch off both in
-View > Blueslate > Zoom Settings. The size of each step is FreeCAD's own: Preferences > Display > Navigation >
+View > Blueslate > Settings. The size of each step is FreeCAD's own: Preferences > Display > Navigation >
 Zoom step.
 
 ### Icons

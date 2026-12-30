@@ -436,8 +436,14 @@ class Toggle:
 
     def Activated(self, state=0):
         PARAM.SetBool(self.key, bool(state))
-        if _panels and self.key == "OnePanel":
-            _panels.reset()
+        if self.key == "OnePanel":
+            changed()
+
+
+def changed():
+    """The setting was changed."""
+    if _panels:
+        _panels.reset()
 
 
 def register():

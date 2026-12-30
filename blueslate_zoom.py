@@ -158,55 +158,6 @@ class Zoomer(QtCore.QObject):
             self.sending = False
 
 
-class SettingsDialog(QtWidgets.QDialog):
-    def __init__(self, parent):
-        super().__init__(parent)
-        self.setAttribute(Qt.WA_DeleteOnClose)
-        self.setWindowTitle("Zoom Settings")
-        form = QtWidgets.QFormLayout(self)
-        box = QtWidgets.QCheckBox("Smooth zoom")
-        box.setChecked(smooth())
-        box.toggled.connect(lambda on: PARAM.SetBool("ZoomSmooth", on))
-        form.addRow(box)
-        time = self.slider(form, "Duration", 40, 400, duration(), " ms", "ZoomDuration")
-        time.setEnabled(smooth())
-        box.toggled.connect(time.setEnabled)
-        self.slider(form, "Drift to centre when zooming out", 0, 100, round(drift() * 100), " %", "ZoomDrift")
-        buttons = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close)
-        buttons.rejected.connect(self.reject)
-        form.addRow(buttons)
-
-    @staticmethod
-    def slider(form, text, low, high, value, unit, key):
-        s = QtWidgets.QSlider(Qt.Horizontal)
-        s.setRange(low, high)
-        s.setValue(value)
-        s.setMinimumWidth(200)
-        label = QtWidgets.QLabel(f"{value}{unit}")
-        label.setMinimumWidth(52)
-
-        def changed(v):
-            label.setText(f"{v}{unit}")
-            PARAM.SetInt(key, v)
-        s.valueChanged.connect(changed)
-        row = QtWidgets.QHBoxLayout()
-        row.addWidget(s)
-        row.addWidget(label)
-        form.addRow(text, row)
-        return s
-
-
-class ZoomSettings:
-    def GetResources(self):
-        return {"MenuText": "Zoom Settings…", "ToolTip": "Smooth zoom and drift to the view centre"}
-
-    def IsActive(self):
-        return _zoomer is not None
-
-    def Activated(self):
-        SettingsDialog(Gui.getMainWindow()).show()
-
-
 _zoomer = None
 
 
@@ -224,5 +175,4 @@ def update():
 
 
 def register():
-    Gui.addCommand("Blueslate_ZoomSettings", ZoomSettings())
     QtCore.QTimer.singleShot(0, update)
