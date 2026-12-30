@@ -20,6 +20,7 @@ def main():
         return
     new_part()
     if PHASE == 1:
+        trigger("Blueslate_CollapsePanels")    # this is about the width of open panels
         check(saved_width() == OWN, f"The panel starts at {saved_width()} px")
         resize_window(760, 900)
     elif PHASE == 2:                           # wide again

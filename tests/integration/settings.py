@@ -10,7 +10,8 @@ from harness import *  # noqa: E402, F403
 from checks import compact_choices, is_compact, tab_bar  # noqa: E402
 
 SWITCHES = {"Ribbon": "ToggleRibbon", "FeatureTree": "ToggleFeatureTree", "ReorderFeatures": "ToggleReorder",
-            "OnePanel": "OnePanel", "FitFree": "FitFree", "SelectionToolbar": "ToggleSelectionToolbar",
+            "OnePanel": "OnePanel", "FitFree": "FitFree", "CollapsePanels": "CollapsePanels",
+            "SelectionToolbar": "ToggleSelectionToolbar",
             "ShortcutBox": "ToggleShortcutBox"}
 
 

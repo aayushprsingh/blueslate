@@ -118,6 +118,7 @@ def check_without_ribbon(doc):
 
 def main():
     doc = new_part()
+    trigger("Blueslate_CollapsePanels")        # this is about the width of open panels
     view().setCameraType("Orthographic")
     wait(800)
     check_wide("at the start")

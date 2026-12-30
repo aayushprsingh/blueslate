@@ -267,3 +267,86 @@ def search(text, keys):
         wait(100)
     wait(1000)
     check(not popup.isVisible() and field.text() == "", "The search did not close")
+
+
+# collapsed panels ----------------------------------------------------------
+def part_with_panels():
+    """A part, with the panels as One Panel at a Time wants them. arrange_docked shows a panel that it had hidden."""
+    arrange_docked()
+    doc = new_part()
+    if OPTIONS["layout"].startswith("docked"):
+        for _ in range(2):
+            trigger("Blueslate_OnePanel")
+    return doc
+
+
+def tree_height():
+    """How much of the tree can be seen, Blueslate's or FreeCAD's."""
+    found = [feature_tree(), by_class("Gui::TreePanel")]
+    return max([w.visibleRegion().boundingRect().height() for w in found if w and w.isVisible()], default=0)
+
+
+def tasks_height():
+    return dock("Tasks").visibleRegion().boundingRect().height()
+
+
+def fold_buttons():
+    """The buttons of the collapsed sides, from left to right."""
+    return sorted((b for b in mw().findChildren(QtWidgets.QToolButton, "PanelButton") if b.isVisible()),
+                  key=lambda b: b.x())
+
+
+def free_width():
+    """The width of the 3D view that no open panel covers."""
+    covered = 0
+    for side in ("OverlayLeft", "OverlayRight"):
+        p = panel(side)
+        if p and p.isVisible():
+            covered += p.width()
+    return port().width() - covered
+
+
+class Paints(QtCore.QObject):
+    """Counts how often the tree is drawn, to catch a flash."""
+
+    def __init__(self):
+        super().__init__(mw())
+        self.count, self.port = 0, feature_tree().viewport()
+        self.port.installEventFilter(self)
+
+    def eventFilter(self, _, event):
+        if event.type() == QtCore.QEvent.Paint:
+            self.count += 1
+        return False
+
+    def stop(self):
+        self.port.removeEventFilter(self)
+        return self.count
+
+
+def dock_settings():
+    """What FreeCAD stores about its panels."""
+    root = "User parameter:BaseApp/MainWindow/DockWindows"
+    found = {}
+    for path in (root, root + "/OverlayLeft", root + "/OverlayRight"):
+        for kind, name, value in App.ParamGet(path).GetContents() or []:
+            found[path[len(root):] + "/" + name] = value
+    return found
+
+
+def panels_now():
+    """Which panels are visible, and how wide."""
+    return {d.objectName(): d.width() for d in mw().findChildren(QtWidgets.QDockWidget) if d.isVisible()}
+
+
+def check_open(when, button=False):
+    check(tree_height() > 200, f"{when}: {tree_height()} px of the tree are visible")
+    check(len(fold_buttons()) == int(button), f"{when}: {len(fold_buttons())} buttons")
+    if button:
+        check(fold_buttons()[0].isChecked(), f"{when}: the button isn't checked")
+
+
+def check_collapsed(when):
+    check(tree_height() == 0, f"{when}: {tree_height()} px of the tree are visible")
+    check(len(fold_buttons()) == 1 and not fold_buttons()[0].isChecked(), f"{when}: buttons {fold_buttons()}")
+    check(port().width() == mw().width() == free_width(), f"{when}: {free_width()} of {mw().width()} px are free")
