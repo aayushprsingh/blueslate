@@ -104,7 +104,8 @@ def check_zoom_settings(smooth):
     wait(100)
     wait_still()
     frames.stop()
-    check(frames.count >= 5 if smooth else frames.count == 1, f"Smooth {smooth}: {frames.count} scrolls")
+    check(frames.smooth() if smooth else frames.count == 1,
+          f"Smooth {smooth}: {frames.count} scrolls in {frames.turns} turns")
 
 
 def main():

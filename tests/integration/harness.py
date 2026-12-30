@@ -332,18 +332,43 @@ def row_point(item, column=0):
 
 
 class Frames(QtCore.QObject):
-    """Counts the scrolls that reach FreeCAD's 3D viewer: one for each frame of a zoom."""
+    """Counts the scrolls that reach FreeCAD's 3D viewer: one for each frame of a zoom.
+
+    Smooth zoom follows the clock, so it draws fewer frames on a busy computer. A timer as fast as the zoom's own
+    counts how many turns the computer had time for until the last scroll, and for as long as a zoom should take.
+    """
+    ENOUGH = 5
+    DURATION = 130                             # ms, the default of ZoomDuration
 
     def __init__(self):
         super().__init__(mw())
-        self.count = 0
+        self.count = self.ticks = self.turns = 0
+        self.clock = QtCore.QElapsedTimer()
+        self.timer = QtCore.QTimer(self, interval=8)
+        self.timer.setTimerType(Qt.PreciseTimer)
+        self.timer.timeout.connect(self.turn)
+        self.timer.start()
         self.viewer = port().parentWidget()
         self.viewer.installEventFilter(self)
 
+    def turn(self):
+        if self.count:
+            self.ticks += 1
+            if self.clock.elapsed() <= self.DURATION:
+                self.turns = self.ticks
+
     def eventFilter(self, widget, event):
         if event.type() == QtCore.QEvent.Wheel:
+            if not self.count:
+                self.clock.start()
             self.count += 1
+            self.turns = self.ticks
         return False
 
     def stop(self):
+        self.timer.stop()
         self.viewer.removeEventFilter(self)
+
+    def smooth(self):
+        """Whether the zoom had enough frames, or as many as a busy computer had time for. One is never smooth."""
+        return self.count >= max(2, min(self.ENOUGH, self.turns))
