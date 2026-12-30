@@ -8,6 +8,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
+import blueslate_ribbon
 from blueslate_ribbon import CommandButton, sizes
 
 Qt = QtCore.Qt
@@ -114,6 +115,7 @@ class ShortcutBox(QtWidgets.QWidget):
         self.setGeometry(window.rect())
         self.mark(self.current)
         self.show()
+        blueslate_ribbon.shut_groups()         # Escape is for the box now
         self.raise_()
         self.frame.ensurePolished()
         self.frame.adjustSize()

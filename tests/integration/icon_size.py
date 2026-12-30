@@ -36,6 +36,21 @@ def main():
         heights.append(ribbon().height())
         shot(f"icons-{size}")
     check(heights == sorted(heights) and heights[0] < heights[-1], f"Heights of the ribbon: {heights}")
+    resize_window(1280, 440)                   # the groups open over the view
+    drop = mw().findChild(QtWidgets.QFrame, "RibbonDrop")
+    tabs = ribbon().findChild(QtWidgets.QTabBar, "RibbonTabs")
+    for size, (small, _) in SIZES.items():
+        set_size(size)
+        click(tabs, tabs.tabRect(tabs.currentIndex()).center())
+        wait(300)
+        buttons = [b for b in drop.findChildren(QtWidgets.QToolButton) if b.isVisible()]
+        check(buttons and {b.iconSize().width() for b in buttons} == {small}, f"Low at {size} px: other icon sizes")
+        check(all(small <= b.height() <= drop.height() for b in buttons), f"Low at {size} px: a button is cut")
+        shot(f"low-{size}")
+        QTest.keyClick(mw().windowHandle(), Qt.Key_Escape)
+        wait(200)
+        check(not drop.isVisible(), "The groups stay open")
+    resize_window()
     set_size(24)
     check(ribbon().height() == heights[1], "The medium size did not come back")
 

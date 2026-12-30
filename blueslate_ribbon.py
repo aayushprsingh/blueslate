@@ -17,6 +17,7 @@ DEFAULT_TABS = ("PartDesignWorkbench,SketcherWorkbench,PartWorkbench,AssemblyWor
                 "TechDrawWorkbench,BIMWorkbench,CAMWorkbench")
 MEDIUM = 24                                    # FreeCAD's toolbar icon size that the other sizes are based on
 UNLIMITED = 16777215
+FULL, ROW, TABS = 0, 1, 2                     # forms: with names, one row of small icons, and only the tabs
 
 
 def sizes(toolbar=MEDIUM):
@@ -208,8 +209,8 @@ class Groups(QtWidgets.QWidget):
                 item.widget().hide()
                 item.widget().deleteLater()
         height, compact_height = sizes(toolbar_size())[2:]
-        self.setFixedHeight(compact_height + 4 if _compact else height + 24)
-        self.groups = [Group(t, e, self, _compact) for t, e in specs]
+        self.setFixedHeight(compact_height + 4 if _form else height + 24)
+        self.groups = [Group(t, e, self, _form != FULL) for t, e in specs]
         for g in self.groups:
             self.row.addWidget(g)
         self.row.addStretch(1)
@@ -225,7 +226,7 @@ class Groups(QtWidgets.QWidget):
                     break
                 if self.widths[i][level] < self.widths[i][levels[i]]:
                     levels[i] = level
-        if _compact:                           # a wide group in a drop-down can leave room for others
+        if _form:                              # a wide group in a drop-down can leave room for others
             for i, widths in enumerate(self.widths):
                 if total() - widths[levels[i]] + widths[0] <= self.width():
                     levels[i] = 0
@@ -235,6 +236,77 @@ class Groups(QtWidgets.QWidget):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.fit()
+
+
+class Drop(QtWidgets.QFrame):
+    """The groups, opened over the view while the ribbon shows only its tabs.
+
+    It never takes the focus, so that a drawing in progress goes on. It therefore sees Escape and clicks elsewhere
+    only through the application, and listens there only while it is open.
+    """
+
+    def __init__(self, window, bar, tabs):
+        super().__init__(window)
+        self.setObjectName("RibbonDrop")
+        self.setFocusPolicy(Qt.NoFocus)
+        self.window, self.bar, self.tabs = window, bar, tabs
+        self.row = QtWidgets.QVBoxLayout(self)
+        self.row.setContentsMargins(4, 2, 6, 3)
+        self.escape = False                    # Escape closed this and is still down
+        self.listening = False
+        self.hide()
+
+    def place(self):
+        low = self.bar.mapTo(self.window, QtCore.QPoint(0, self.bar.height()))
+        self.setGeometry(0, low.y(), self.window.width(), self.sizeHint().height())
+
+    def open(self):
+        self.place()
+        self.show()
+        self.raise_()
+        self.listen(True)
+
+    def shut(self):
+        self.hide()
+        self.listen(self.escape)
+
+    def listen(self, on):
+        if on != self.listening:
+            self.listening = on
+            app = QtWidgets.QApplication.instance()
+            app.installEventFilter(self) if on else app.removeEventFilter(self)
+
+    def eventFilter(self, obj, event):
+        kind = event.type()
+        if kind in (QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress, QtCore.QEvent.KeyRelease):
+            return event.key() == Qt.Key_Escape and self.escaped(event)
+        if kind == QtCore.QEvent.WindowDeactivate and obj is self.window:
+            self.escape = False                # its release goes to another window
+            self.listen(self.isVisible())
+        elif kind == QtCore.QEvent.MouseButtonPress and self.isVisible() and isinstance(obj, QtWidgets.QWidget) \
+                and not QtWidgets.QApplication.activePopupWidget():
+            pos = event.globalPosition().toPoint()    # not obj: a press goes on to the parents of what ignores it
+            if not any(w.rect().contains(w.mapFromGlobal(pos)) for w in (self, self.tabs)):
+                self.shut()                    # the click still does what it does there
+        elif kind == QtCore.QEvent.ZOrderChange and self.isVisible() \
+                and obj.metaObject().className() == "Gui::OverlayTabWidget":
+            self.raise_()                      # FreeCAD raises its floating panels now and then
+        return False
+
+    def escaped(self, event):
+        """Close for Escape, and keep the key from everything else until it is up: a held one repeats."""
+        if self.escape:
+            if event.type() == QtCore.QEvent.KeyRelease and not event.isAutoRepeat():
+                self.escape = False
+                self.listen(self.isVisible())
+            return True
+        if event.type() == QtCore.QEvent.KeyRelease or not self.isVisible() \
+                or QtWidgets.QApplication.activePopupWidget() or QtWidgets.QApplication.activeModalWidget():
+            return False                       # a menu or a dialog closes first
+        event.accept()
+        self.escape = True
+        self.shut()
+        return True
 
 
 class WorkbenchTabs(QtWidgets.QTabBar):
@@ -386,6 +458,9 @@ class Ribbon(QtCore.QObject):
                 except RuntimeError:
                     pass
             self.watched, self.early = [], []
+            self.drop.escape = False
+            self.drop.shut()
+            self.drop.deleteLater()
             self.mw.removeToolBar(self.bar)
             self.bar.deleteLater()
             self.bar = None
@@ -449,10 +524,13 @@ class Ribbon(QtCore.QObject):
         self.search = CommandSearch(body)
         top.addWidget(self.search)
         shortcut = QtGui.QShortcut(QtGui.QKeySequence("Ctrl+K"), self.bar)
-        shortcut.activated.connect(lambda: self.search.setFocus(Qt.ShortcutFocusReason))
+        shortcut.activated.connect(self.find)
         self.groups = Groups(body)
+        self.column = col
         col.addLayout(top)
         col.addWidget(self.groups)
+        self.drop = Drop(self.mw, self.bar, self.tabs)
+        self.opening = None                    # the workbench whose groups open once they are there
         self.bar.addWidget(body)
         first = next((t for t in self.native()), None)
         if first:
@@ -463,6 +541,20 @@ class Ribbon(QtCore.QObject):
         self.bar.show()
         self.mw.installEventFilter(self)
         self.place_document_tabs()
+
+    def find(self):
+        self.drop.shut()
+        self.search.setFocus(Qt.ShortcutFocusReason)
+
+    def place_groups(self):
+        """In the ribbon, or in the drop-down when it shows only its tabs."""
+        inside = self.groups.parentWidget() is self.drop
+        if (_form == TABS) != inside:
+            self.drop.shut()
+            (self.drop.row if _form == TABS else self.column).addWidget(self.groups)
+            self.groups.show()
+        if _form == TABS:
+            self.drop.place()
 
     # content ----------------------------------------------------------------
     def native(self):
@@ -485,6 +577,8 @@ class Ribbon(QtCore.QObject):
                     self.early.append(tb)
                     tb.setMaximumSize(0, 0)
                     self.timer.start()
+            elif event.type() == QtCore.QEvent.Resize and self.drop.isVisible():
+                self.drop.place()
             return False
         if event.type() in (QtCore.QEvent.ShowToParent, QtCore.QEvent.HideToParent,
                             QtCore.QEvent.ActionAdded, QtCore.QEvent.ActionRemoved):
@@ -546,8 +640,19 @@ class Ribbon(QtCore.QObject):
                     short = title.replace(word, "").strip()
                     title = short or title
                 specs.append((title, entries))
+        self.place_groups()
         self.groups.fill(specs)
+        if _form == TABS:
+            self.drop.place()
+            for b in self.groups.findChildren(QtWidgets.QToolButton):
+                b.triggered.connect(self.drop.shut)    # from its menu
+                if isinstance(b, CommandButton):
+                    b.clicked.connect(self.drop.shut)
         self.fill_tabs()
+        if self.opening and self.opening == Gui.activeWorkbench().name():
+            self.opening = None
+            if _form == TABS:
+                self.drop.open()
 
     def fill_tabs(self):
         names = workbenches()
@@ -571,7 +676,18 @@ class Ribbon(QtCore.QObject):
     def open_tab(self, index):
         if index >= 0:
             key = self.tabs.tabData(index)
-            QtCore.QTimer.singleShot(0, lambda: Gui.activateWorkbench(key))
+            if _form == TABS:
+                if key == Gui.activeWorkbench().name():
+                    return self.drop.shut() if self.drop.isVisible() else self.drop.open()
+                self.opening = key
+            QtCore.QTimer.singleShot(0, lambda: self.activate(key))
+
+    def activate(self, key):
+        try:
+            Gui.activateWorkbench(key)
+        finally:
+            if Gui.activeWorkbench().name() != key:
+                self.opening = None            # it could not be loaded
 
 
 class ToggleRibbon:
@@ -588,14 +704,24 @@ class ToggleRibbon:
 
 
 _ribbon = None
-_compact = False
+_form = FULL
 
 
-def set_compact(on):
-    """One row of small icons, without the names of the groups. blueslate_compact.py decides when."""
-    global _compact
-    if on != _compact:
-        _compact = on
+def dropped():
+    """Whether the groups are open over the view."""
+    return bool(_ribbon and _ribbon.bar and _ribbon.drop.isVisible())
+
+
+def shut_groups():
+    if dropped():
+        _ribbon.drop.shut()
+
+
+def set_form(form):
+    """How much of the ribbon to show: FULL, ROW or TABS. blueslate_compact.py decides when."""
+    global _form
+    if form != _form:
+        _form = form
         if _ribbon:
             _ribbon.refresh()
 

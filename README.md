@@ -120,13 +120,17 @@ colours and opacity come back when you choose a FreeCAD theme. Its size, font an
 In a window narrower than 1,100 px, the ribbon becomes one row of small icons, and panels that float at the left and
 right get narrower, so that more room is left for the model. Your own widths come back when the window grows.
 
+In a window lower than 600 px, the ribbon becomes one row too. Below 460 px, only the row with the workbench tabs stays.
+Click the current tab to open its commands over the view, and again to close them. Another tab opens its own workbench.
+They also close after a command, with `Escape` and with a click elsewhere.
+
 If less than 600 px would still be left for the model, the panels at one side collapse into a button in the corner of the
 view. Click it to open them, and again to hide them. The view doesn't move.
 
 ![Collapsed panels in a 760 px window](docs/images/compact.png)
 ![The same window with the panel open](docs/images/compact-open.png)
 
-- Choose Automatic, Always or Never in View > Blueslate > Settings.
+- Choose Automatic, Always or Never in View > Blueslate > Settings. Always keeps the ribbon to one row at most.
 - Floating side panels take 45% of the view's width at most, shared if there are panels at both sides, but each keeps at
   least 210 px. Docked panels don't change.
 - If you drag a panel's edge in compact mode, that width stays until compact mode ends.
