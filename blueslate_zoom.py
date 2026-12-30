@@ -207,11 +207,6 @@ class ZoomSettings:
         SettingsDialog(Gui.getMainWindow()).show()
 
 
-class MenuEntry:
-    def modifyMenuBar(self):
-        return [{"insert": "Blueslate_ZoomSettings", "menuItem": "Std_DockViewMenu", "after": ""}]
-
-
 _zoomer = None
 
 
@@ -230,5 +225,4 @@ def update():
 
 def register():
     Gui.addCommand("Blueslate_ZoomSettings", ZoomSettings())
-    Gui.addWorkbenchManipulator(MenuEntry())
     QtCore.QTimer.singleShot(0, update)

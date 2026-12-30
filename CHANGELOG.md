@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Blueslate's entries in the View menu keep the same order at every start
+  ([#20](https://github.com/bsmarcelo/blueslate/issues/20)).
+
 ## [0.0.9] - 2026-12-29
 
 ### Changed

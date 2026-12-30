@@ -516,11 +516,6 @@ class ToggleRibbon:
         update()
 
 
-class MenuEntry:
-    def modifyMenuBar(self):
-        return [{"insert": "Blueslate_ToggleRibbon", "menuItem": "Std_DockViewMenu", "after": ""}]
-
-
 _ribbon = None
 _compact = False
 
@@ -547,5 +542,4 @@ def update():
 
 def register():
     Gui.addCommand("Blueslate_ToggleRibbon", ToggleRibbon())
-    Gui.addWorkbenchManipulator(MenuEntry())
     QtCore.QTimer.singleShot(0, update)

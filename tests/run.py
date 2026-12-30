@@ -31,7 +31,8 @@ SCREEN = "-screen 0 1400x1100x24"
 TIMEOUT = 240                                  # seconds for one FreeCAD process
 MODULES = ("InitGui.py", "package.xml", "blueslate_ribbon.py", "blueslate_tree.py", "blueslate_zoom.py",
            "blueslate_panels.py", "blueslate_shortcuts.py", "blueslate_compact.py", "blueslate_selection.py",
-           "blueslate_reorder.py", "blueslate_cube.py", "Blueslate Dark", "Blueslate Light", "resources")
+           "blueslate_reorder.py", "blueslate_cube.py", "blueslate_menu.py", "Blueslate Dark", "Blueslate Light",
+           "resources")
 
 Scenario = collections.namedtuple("Scenario", "name script layout theme folder phases link move options")
 
@@ -50,6 +51,7 @@ SCENARIOS = [
     scenario("folder[symlink]", theme=None, link=True, phases=2),
     scenario("folder_moved", script="folder", theme=None, phases=3, move="Blueslate-0.0.2", moved=True),
     scenario("ribbon"),
+    scenario("view_menu", phases=3),
     *(scenario(f"workbench_tabs[{wb}]", workbench=wb + "Workbench") for wb in ("CAM", "Sketcher", "PartDesign")),
     scenario("tree_structure"),
     scenario("tree_actions", layout="floating-combined"),
