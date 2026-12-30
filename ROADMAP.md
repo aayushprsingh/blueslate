@@ -7,17 +7,16 @@ Size: **S** is hours, **M** is a few days, **L** is longer.
 
 ## Later
 
-### 7. Hand-drawn icons for the most used tools (L)
-
-The icons are recoloured, so they keep FreeCAD's shapes.
-
-- Draw 20 to 30 original icons for the commands used most. Don't copy those of other products.
-
 ### 8. One settings page (M)
 
 The View menu has nine Blueslate entries, and more features would add more.
 
-- Put all options on one page, and keep only the switches people use often in the menu.
+- Put all options on one page, and keep only the switches people use often in the menu. At dropdown menu group them into an option like:
+
+-> blueslate
+    - option 1
+    - option 2
+    ...
 
 ### 9. Sketch view (S)
 
