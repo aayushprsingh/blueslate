@@ -6,6 +6,13 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Every press of `Delete` in the feature tree works, not only every second one
+  ([#35](https://github.com/bsmarcelo/blueslate/issues/35)).
+- `Space` in the feature tree hides or shows the selected rows, not the whole body
+  ([#36](https://github.com/bsmarcelo/blueslate/issues/36)).
+
 ## [0.0.10] - 2026-12-29
 
 ### Fixed

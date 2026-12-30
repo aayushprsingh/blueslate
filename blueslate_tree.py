@@ -127,6 +127,7 @@ class RowDelegate(QtWidgets.QStyledItemDelegate):
 class Tree(QtWidgets.QTreeWidget):
     rolled = QtCore.Signal(str, str)           # body name, feature name
     moved = QtCore.Signal(str, str)            # feature name, name of the feature it goes behind
+    toggled = QtCore.Signal()                  # Space was pressed
 
     def __init__(self, parent):
         super().__init__(parent)
@@ -200,9 +201,21 @@ class Tree(QtWidgets.QTreeWidget):
         self.pressed = None
         super().mouseReleaseEvent(event)
 
+    def event(self, event):
+        if event.type() == QtCore.QEvent.ShortcutOverride and self.is_space(event):
+            event.accept()                     # or FreeCAD's Toggle Visibility hides the body around the feature
+            return True
+        return super().event(event)
+
+    @staticmethod
+    def is_space(event):
+        return event.key() == Qt.Key_Space and event.modifiers() == Qt.NoModifier
+
     def keyPressEvent(self, event):
         if event.key() == Qt.Key_Escape and self.feature:
             return self.end_feature_drag()
+        if self.is_space(event):
+            return self.toggled.emit()
         super().keyPressEvent(event)
 
     def focusOutEvent(self, event):
@@ -366,8 +379,7 @@ class FeatureTree(QtWidgets.QWidget):
         t.customContextMenuRequested.connect(self.menu)
         t.rolled.connect(lambda body, name: self.roll(body, name))
         t.moved.connect(self.move)
-        delete = QtGui.QShortcut(QtGui.QKeySequence.Delete, t, context=Qt.WidgetShortcut)
-        delete.activated.connect(lambda: Gui.runCommand("Std_Delete"))
+        t.toggled.connect(self.toggle_selected)
 
     # properties as a tab ----------------------------------------------------
     def take_properties(self):
@@ -628,6 +640,15 @@ class FeatureTree(QtWidgets.QWidget):
         for obj in objects:
             if is_shown(obj) != show:
                 self.toggle_visibility(obj)
+
+    def toggle_selected(self):
+        """Hide the selected rows that are shown, and show the others."""
+        rows = [r for r in self.tree.selectedItems() if not r.icon(1).isNull()]
+        found = {r.data(0, NAME): self.object(r) for r in rows}
+        # look at all of them first: showing one feature of a body hides another
+        before = [(obj, is_shown(obj)) for obj in found.values() if obj]
+        for obj, shown in before:
+            self.set_shown([obj], not shown)
 
     def edit(self, item, column=0):
         obj, kind = self.object(item), item.data(0, KIND)
