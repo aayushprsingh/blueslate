@@ -17,8 +17,8 @@ NAME, KIND, KEY = Qt.UserRole, Qt.UserRole + 1, Qt.UserRole + 2   # object name,
 PLANES = (("XZ_Plane", "Front Plane"), ("XY_Plane", "Top Plane"), ("YZ_Plane", "Right Plane"), ("Origin", "Origin"))
 WATCHED = {"Label", "Group", "Tip", "Visibility", "Suppressed", "Profile", "ShapeMaterial", "Sections",
            "Spine", "Transformations", "FullyConstrained", "LinkedObject", "Base", "Tool", "Objects", "Shapes"}
-COLORS = {"Dark": dict(dim="#6b7382", error="#f06460", bar="#3a88ee"),
-          "Light": dict(dim="#8a94a3", error="#d63636", bar="#2678da")}
+COLORS = {"Dark": dict(dim="#6b7382", error="#f06460", bar="#3a88ee", card="#272b34", edge="#3f4552"),
+          "Light": dict(dim="#8a94a3", error="#d63636", bar="#2678da", card="#fafbfc", edge="#d0d4dc")}
 
 
 def find_icon(*names):
@@ -321,45 +321,92 @@ class Tree(QtWidgets.QTreeWidget):
             p.end()
 
 
+class Card(QtWidgets.QWidget):
+    """What the tree lies on. FreeCAD's stylesheet makes floating panels see-through, so this paints itself."""
+    floating = False
+
+    def paintEvent(self, event):
+        c = colors()
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.Antialiasing)
+        if self.floating:
+            p.setPen(QtGui.QPen(QtGui.QColor(c["edge"]), 1))
+            p.setBrush(QtGui.QColor(c["card"]))
+            p.drawRoundedRect(QtCore.QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 10, 10)
+        else:
+            p.fillRect(self.rect(), QtGui.QColor(c["card"]))
+
+
+class Search(QtWidgets.QLineEdit):
+    left = QtCore.Signal()
+
+    def event(self, event):
+        """Escape belongs to the field. It closes on release: a held key would go on to cancel the sketch."""
+        kinds = QtCore.QEvent.ShortcutOverride, QtCore.QEvent.KeyPress, QtCore.QEvent.KeyRelease
+        if event.type() in kinds and event.key() == Qt.Key_Escape:
+            event.accept()
+            if event.type() == QtCore.QEvent.KeyRelease and not event.isAutoRepeat():
+                self.left.emit()
+            return True
+        return super().event(event)
+
+
 class FeatureTree(QtWidgets.QWidget):
     def __init__(self, native):
         super().__init__()
         self.native = native
         self.setObjectName("FeatureTreePanel")
-        col = QtWidgets.QVBoxLayout(self)
-        col.setContentsMargins(4, 4, 4, 0)
+        self.outside = QtWidgets.QVBoxLayout(self)
+        self.outside.setSpacing(0)
+        self.masked = None                     # the floating panel with a hole in it
+        self.card = Card(self)
+        self.outside.addWidget(self.card)
+        col = QtWidgets.QVBoxLayout(self.card)
+        col.setContentsMargins(6, 4, 6, 6)
         col.setSpacing(4)
-        top = QtWidgets.QHBoxLayout()
-        self.filter = QtWidgets.QLineEdit(self)
+        self.filter = Search(self)
         self.filter.setPlaceholderText("Filter")
         self.filter.setClearButtonEnabled(True)
         self.filter.textChanged.connect(self.apply_filter)
-        swap = QtWidgets.QToolButton(self)
-        swap.setIcon(find_icon("tree-doc-multi"))
-        swap.setToolTip("Show FreeCAD's own tree (View > Blueslate > Feature Tree brings this one back)")
-        swap.setAutoRaise(True)
-        swap.clicked.connect(lambda: set_wanted(False))
-        top.addWidget(self.filter)
-        top.addWidget(swap)
+        self.filter.hide()
+        self.filter.left.connect(lambda: self.search.setChecked(False))
         self.tree = Tree(self)
+        self.tree.setStyleSheet("QTreeWidget { border: none; }")   # FreeCAD draws a frame around a floating one
         self.tabs = QtWidgets.QTabBar(self)
         self.tabs.setObjectName("FeatureTreeTabs")
         self.tabs.setDrawBase(False)
         self.tabs.setExpanding(False)
         self.tabs.addTab("Features")
         self.tabs.addTab("Properties")
+        self.tabs.setElideMode(Qt.ElideRight)
+        self.tabs.setUsesScrollButtons(False)
         self.tabs.hide()
         self.pages = QtWidgets.QStackedWidget(self)
+        self.title = QtWidgets.QLabel("Features", self)
+        self.title.setObjectName("FeatureTreeTitle")
+        self.search = self.header_button("Search", "Find a feature by its name", checkable=True)
+        self.search.toggled.connect(self.show_filter)
+        self.more = self.header_button("More", "More")
+        self.more.clicked.connect(self.more_menu)
+        self.arrow = self.header_button("Arrow", "Collapse", checkable=True)
+        self.arrow.toggled.connect(self.fold)
+        header = QtWidgets.QHBoxLayout()
+        header.setSpacing(0)
+        header.addWidget(self.tabs)
+        header.addWidget(self.title)
+        header.addStretch(1)
+        for b in (self.search, self.more, self.arrow):
+            header.addWidget(b)
         first = QtWidgets.QWidget(self)
         rows = QtWidgets.QVBoxLayout(first)
         rows.setContentsMargins(0, 0, 0, 0)
         rows.setSpacing(4)
-        rows.addLayout(top)
+        rows.addWidget(self.filter)
         rows.addWidget(self.tree)
         self.pages.addWidget(first)
-        self.tabs.currentChanged.connect(self.pages.setCurrentIndex)
+        self.tabs.currentChanged.connect(self.turn_page)
         self.properties = None                 # (widget, its former parent, its former place)
-        col.addWidget(self.tabs)
+        col.addLayout(header)
         col.addWidget(self.pages)
         self.eyes = Gui.getIcon("TreeItemVisible"), Gui.getIcon("TreeItemInvisible")
         self.folder = find_icon("folder", "Group")
@@ -381,6 +428,112 @@ class FeatureTree(QtWidgets.QWidget):
         t.moved.connect(self.move)
         t.toggled.connect(self.toggle_selected)
 
+    # the header ---------------------------------------------------------------
+    def header_button(self, name, tip, checkable=False):
+        b = QtWidgets.QToolButton(self)
+        b.setObjectName("FeatureTree" + name)
+        b.setToolTip(tip)
+        b.setCheckable(checkable)
+        b.setAutoRaise(True)
+        b.setFocusPolicy(Qt.NoFocus)
+        b.setFixedSize(24, 24)
+        return b
+
+    def show_filter(self, on):
+        if on:
+            self.arrow.setChecked(False)
+            self.tabs.setCurrentIndex(0)
+        self.filter.setVisible(on)
+        if on:
+            self.filter.setFocus()
+        else:
+            self.filter.clear()
+            self.tree.setFocus()
+
+    def turn_page(self, index):
+        self.arrow.setChecked(False)
+        self.pages.setCurrentIndex(index)
+        self.fit_header()                      # the current tab is bold, so the names need another width
+
+    def fold(self, on):
+        """Leave only the header."""
+        self.pages.setVisible(not on)
+        self.outside.setAlignment(self.card, Qt.AlignTop if on else Qt.Alignment())
+        self.arrow.setToolTip("Expand" if on else "Collapse")
+        self.outside.activate()
+        self.let_through()
+        area = Gui.getMainWindow().centralWidget()
+        page = area.activeSubWindow() if on and self.card.floating and hasattr(area, "activeSubWindow") else None
+        if page and page.widget():
+            page.widget().setFocus()           # FreeCAD passes clicks beside the header on only without the focus
+
+    def fit_header(self):
+        """In a narrow panel the names matter more: search and the arrow move into the More menu."""
+        names = self.tabs if self.properties else self.title
+        room = self.card.width() - 12 - names.sizeHint().width()
+        for b in (self.search, self.arrow):
+            b.setVisible(room >= 72)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.outside.activate()
+        self.fit_header()
+        self.let_through()
+
+    def more_menu(self):
+        m = QtWidgets.QMenu(self)
+        if self.search.isHidden():
+            m.addAction("Close Search" if self.search.isChecked() else "Search", self.search.toggle)
+            m.addAction("Expand Panel" if self.arrow.isChecked() else "Collapse Panel", self.arrow.toggle)
+            m.addSeparator()
+        m.addAction("Expand All", self.tree.expandAll)
+        m.addAction("Collapse All", self.tree.collapseAll)
+        m.addSeparator()
+        a = m.addAction("FreeCAD's Own Tree", lambda: set_wanted(False))
+        a.setToolTip("View > Blueslate > Feature Tree brings this one back")
+        m.addAction("Settings…", lambda: Gui.runCommand("Blueslate_Settings"))
+        m.popup(self.more.mapToGlobal(QtCore.QPoint(0, self.more.height())))
+        m.aboutToHide.connect(lambda: QtCore.QTimer.singleShot(0, m.deleteLater))
+
+    def let_through(self):
+        """Cut the empty space below a folded card out of the floating panel.
+
+        FreeCAD makes a panel solid when the pointer rests on it, and clicks there would never reach the model.
+        """
+        try:
+            if self.masked:
+                self.masked.clearMask()
+            self.masked = None
+            overlay = self.overlay()
+            if overlay and self.isVisible() and self.arrow.isChecked():
+                space = self.outside.contentsMargins()
+                empty = self.rect().adjusted(0, space.top() + self.card.sizeHint().height() + space.bottom(), 0, 0)
+                empty.moveTopLeft(self.mapTo(overlay, empty.topLeft()))
+                overlay.setMask(QtGui.QRegion(-9999, -9999, 30000, 30000) - QtGui.QRegion(empty))
+                self.masked = overlay
+        except RuntimeError:                   # Qt has deleted one of them
+            self.masked = None
+
+    def overlay(self):
+        """The floating panel this is in, or None."""
+        w = self.parentWidget()
+        while w and w.metaObject().className() != "Gui::OverlayTabWidget":
+            w = w.parentWidget()
+        return w
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        self.let_through()
+
+    def showEvent(self, event):
+        """A card with space around it while the panel floats. A docked one fills its place."""
+        floating = bool(self.overlay())
+        space = 8 if floating else 0
+        self.outside.setContentsMargins(space, space, space, space)
+        self.card.floating = floating
+        super().showEvent(event)
+        QtCore.QTimer.singleShot(0, self.let_through)
+
     # properties as a tab ----------------------------------------------------
     def take_properties(self):
         w = next((w for w in Gui.getMainWindow().findChildren(QtWidgets.QWidget)
@@ -398,6 +551,8 @@ class FeatureTree(QtWidgets.QWidget):
         self.pages.addWidget(self.page)
         w.show()
         self.tabs.show()
+        self.title.hide()
+        self.fit_header()
 
     def return_properties(self):
         if not self.properties:
@@ -406,6 +561,8 @@ class FeatureTree(QtWidgets.QWidget):
         self.properties = None
         self.tabs.setCurrentIndex(0)
         self.tabs.hide()
+        self.title.show()
+        self.fit_header()
         if index is None:
             host.layout().addWidget(w, 0, 0)
         else:
