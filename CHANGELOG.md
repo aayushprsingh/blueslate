@@ -13,6 +13,7 @@ All notable changes to Blueslate are listed here. The format follows
   Collapse Panels in View > Blueslate > Settings.
 - The feature tree has a collapse arrow that leaves only its header, and a More menu with Expand All, Collapse All,
   FreeCAD's Own Tree and Settings. While the panel floats, clicks below the collapsed header reach the model.
+- Drag over the eyes in the feature tree to show or hide several features. One undo takes it back, and Escape cancels.
 - The search of the feature tree says how many features match.
 
 ### Changed

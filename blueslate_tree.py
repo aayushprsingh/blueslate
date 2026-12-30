@@ -128,6 +128,7 @@ class Tree(QtWidgets.QTreeWidget):
     rolled = QtCore.Signal(str, str)           # body name, feature name
     moved = QtCore.Signal(str, str)            # feature name, name of the feature it goes behind
     toggled = QtCore.Signal()                  # Space was pressed
+    swept = QtCore.Signal(list, bool)          # names of the rows whose eyes the pointer passed, show or hide
 
     def __init__(self, parent):
         super().__init__(parent)
@@ -153,9 +154,12 @@ class Tree(QtWidgets.QTreeWidget):
         self.pressed = None                    # (feature name, position) until the drag begins
         self.feature = None                    # the row of the feature being dragged
         self.reasons = {}                      # feature name to go behind -> why not
+        self.eyes = None                       # icons for shown and hidden
+        self.eye = None                        # (feature name, whether to show it, y) after a press on an eye
+        self.passed = []                       # names of the rows passed since then
 
     def dragging(self):
-        return bool(self.drag or self.feature)
+        return bool(self.drag or self.feature or self.eye)
 
     # dragging the rollback bar, or a feature ----------------------------------
     def mousePressEvent(self, event):
@@ -164,7 +168,12 @@ class Tree(QtWidgets.QTreeWidget):
             if not Gui.Control.activeDialog():
                 self.drag, self.target = item, None
             return
-        self.pressed = None
+        self.pressed = self.eye = None
+        if event.button() == Qt.LeftButton and not event.modifiers() and self.has_eye(item) \
+                and self.columnAt(event.position().toPoint().x()) == 1:
+            obj = App.ActiveDocument and App.ActiveDocument.getObject(item.data(0, NAME))
+            if obj:
+                self.eye, self.passed = (obj.Name, not is_shown(obj), event.position().toPoint().y()), []
         if event.button() == Qt.LeftButton and not event.modifiers() and item and item.data(0, KIND) == "step" \
                 and self.columnAt(event.position().toPoint().x()) == 0 and blueslate_reorder.wanted():
             self.pressed = item.data(0, NAME), event.position().toPoint()
@@ -177,6 +186,8 @@ class Tree(QtWidgets.QTreeWidget):
             self.target = self.landing(item, pos)
             self.viewport().update()
             return
+        if self.eye and event.buttons() & Qt.LeftButton:
+            return self.sweep(pos)
         if self.pressed and event.buttons() & Qt.LeftButton:
             if self.feature or (pos - self.pressed[1]).manhattanLength() >= QtWidgets.QApplication.startDragDistance():
                 self.drag_feature(pos)
@@ -198,7 +209,12 @@ class Tree(QtWidgets.QTreeWidget):
             if target:                         # not inside the event, because the move recomputes and takes a while
                 QtCore.QTimer.singleShot(0, self, lambda: self.moved.emit(name, target[1]))
             return
-        self.pressed = None
+        eye, passed = self.eye, self.passed
+        self.pressed = self.eye = None
+        self.passed = []
+        if passed:                             # a click without a drag goes on to `clicked`
+            self.setState(QtWidgets.QAbstractItemView.NoState)
+            return self.swept.emit(passed, eye[1])
         super().mouseReleaseEvent(event)
 
     def event(self, event):
@@ -214,13 +230,43 @@ class Tree(QtWidgets.QTreeWidget):
     def keyPressEvent(self, event):
         if event.key() == Qt.Key_Escape and self.feature:
             return self.end_feature_drag()
+        if event.key() == Qt.Key_Escape and self.eye:
+            return self.end_sweep()
         if self.is_space(event):
             return self.toggled.emit()
         super().keyPressEvent(event)
 
     def focusOutEvent(self, event):
         self.end_feature_drag()
+        self.end_sweep()
         super().focusOutEvent(event)
+
+    # dragging over the eyes -----------------------------------------------------
+    @staticmethod
+    def has_eye(item):
+        return bool(item) and not item.icon(1).isNull()
+
+    def sweep(self, pos):
+        """Mark every eye between the last position and this one. The objects change on release, in one undo step."""
+        name, show, last = self.eye
+        low, high = sorted((last, pos.y()))
+        rows = []
+        for row in below(self.invisibleRootItem()):
+            rect = self.visualItemRect(row)
+            if self.has_eye(row) and rect.isValid() and rect.bottom() >= low and rect.top() <= high:
+                rows.append(row)
+        if not self.passed and all(row.data(0, NAME) == name for row in rows):
+            return                             # still on the first eye
+        for row in rows if pos.y() >= last else reversed(rows):
+            row.setIcon(1, self.eyes[0 if show else 1])
+            if row.data(0, NAME) not in self.passed:
+                self.passed.append(row.data(0, NAME))
+        self.eye = name, show, pos.y()
+
+    def end_sweep(self):
+        passed, self.eye, self.passed = self.passed, None, []
+        if passed:
+            self.swept.emit([], False)         # draws the eyes as they were
 
     def drag_feature(self, pos):
         """Show where the feature would go, or why it can't."""
@@ -414,7 +460,7 @@ class FeatureTree(QtWidgets.QWidget):
         self.properties = None                 # (widget, its former parent, its former place)
         col.addWidget(self.header)
         col.addWidget(self.pages)
-        self.eyes = Gui.getIcon("TreeItemVisible"), Gui.getIcon("TreeItemInvisible")
+        self.eyes = self.tree.eyes = Gui.getIcon("TreeItemVisible"), Gui.getIcon("TreeItemInvisible")
         self.folder = find_icon("folder", "Group")
         self.closed_docs = {}                  # document name -> {row key: expanded}
         self.doc_name = None
@@ -433,6 +479,7 @@ class FeatureTree(QtWidgets.QWidget):
         t.rolled.connect(lambda body, name: self.roll(body, name))
         t.moved.connect(self.move)
         t.toggled.connect(self.toggle_selected)
+        t.swept.connect(self.show_swept)
 
     # the header ---------------------------------------------------------------
     def header_button(self, name, tip, checkable=False):
@@ -827,6 +874,19 @@ class FeatureTree(QtWidgets.QWidget):
         before = [(obj, is_shown(obj)) for obj in found.values() if obj]
         for obj, shown in before:
             self.set_shown([obj], not shown)
+
+    def show_swept(self, names, show):
+        """Show or hide all of them as one undo step."""
+        doc = self.doc()
+        found = [o for o in (doc.getObject(n) for n in names) if o] if doc else []
+        if found:
+            own = not doc.HasPendingTransaction    # an open tool or sketch has its own step
+            if own:
+                doc.openTransaction("Show features" if show else "Hide features")
+            self.set_shown(found, show)
+            if own:
+                doc.commitTransaction()
+        self.schedule()
 
     def edit(self, item, column=0):
         obj, kind = self.object(item), item.data(0, KIND)
