@@ -6,6 +6,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.0.15] - 2026-12-30
+
 ### Added
 
 - In a narrow window, side panels collapse into a button when they would leave less than 600 px for the model. Click the
@@ -16,7 +18,6 @@ All notable changes to Blueslate are listed here. The format follows
 - The feature tree marks the sketch or feature that is open for editing.
 - Drag over the eyes in the feature tree to show or hide several features. One undo takes it back, and Escape cancels.
 - The search of the feature tree says how many features match.
-
 - In a window lower than 600 px, the ribbon becomes one row of small icons. Below 460 px only its tabs stay: click one to
   open its groups over the view, and again to close them. Compact Mode switches this off.
 

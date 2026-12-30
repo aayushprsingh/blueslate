@@ -7,7 +7,7 @@ smooth zoom, and panels that don't cover the model.
 
 ![Blueslate Light](docs/images/light.png)
 
-> Early release (0.0.14), tested on Linux only. Try it on copies of important files first.
+> Early release (0.0.15), tested on Linux only. Try it on copies of important files first.
 
 ## Install
 
@@ -123,6 +123,8 @@ right get narrower, so that more room is left for the model. Your own widths com
 In a window lower than 600 px, the ribbon becomes one row too. Below 460 px, only the row with the workbench tabs stays.
 Click the current tab to open its commands over the view, and again to close them. Another tab opens its own workbench.
 They also close after a command, with `Escape` and with a click elsewhere.
+
+![The commands open over the view in a low window](docs/images/low-window.png)
 
 If less than 600 px would still be left for the model, the panels at one side collapse into a button in the corner of the
 view. Click it to open them, and again to hide them. The view doesn't move.
