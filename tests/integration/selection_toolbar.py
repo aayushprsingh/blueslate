@@ -172,10 +172,12 @@ def check_many():
             Gui.Selection.addSelection(doc.Name, "Boxes", f"Edge{i}")
         return time.perf_counter() - start
     select()
-    on = min(select() for _ in range(3))
-    trigger("Blueslate_ToggleSelectionToolbar")
-    off = min(select() for _ in range(3))
-    trigger("Blueslate_ToggleSelectionToolbar")
+    times = {True: [], False: []}
+    for _ in range(5):                         # in turns, so that a slow spell of the computer hits both
+        for shown in (True, False):
+            times[shown] += [select(), select()]
+            trigger("Blueslate_ToggleSelectionToolbar")
+    on, off = min(times[True]), min(times[False])
     check(on - off < 0.1, f"Selecting 500 edges takes {on:.2f} s, and {off:.2f} s without the toolbar")
     App.closeDocument(doc.Name)
     wait(400)
