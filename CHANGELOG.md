@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Command search lists the entries of a group, such as Draw Style: Wireframe or Array Tools: Polar Array. Before, it
+  had one entry for the group, which always ran the first ([#47](https://github.com/bsmarcelo/blueslate/issues/47)).
+
 ## [0.0.12] - 2026-12-30
 
 ### Changed

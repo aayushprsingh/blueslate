@@ -109,6 +109,8 @@ calls `run(main)` from `harness.py`. Never weaken a test to make it pass.
 
 - The tests import `QtTest` from `PySide6`, because FreeCAD's `PySide` has none. The add-on never does.
 - A real scroll needs `QTest.wheelEvent` on the main window's `windowHandle()`, aimed at empty space in the 3D view.
+- Move the real pointer to where a test clicks, as `click` in `harness.py` does. FreeCAD drops a press while the pointer
+  is over an empty part of a floating panel, even if the event goes to another widget.
 - A rebuild deletes the feature tree's rows, so don't keep one across a wait.
 - `pivy` is often missing. Read the camera with `view.getCamera()`.
 

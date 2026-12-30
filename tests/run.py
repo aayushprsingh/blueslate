@@ -53,6 +53,7 @@ SCENARIOS = [
     scenario("ribbon"),
     scenario("search_switch"),
     scenario("search_choice"),
+    scenario("search_groups"),
     scenario("icon_size", layout="docked-combined"),
     scenario("document_tabs", layout="docked-combined"),
     scenario("view_menu", phases=3),

@@ -150,6 +150,8 @@ def blueslate_menu():
 # widgets -------------------------------------------------------------------
 def click(widget, pos=None, double=False):
     point = pos if pos is not None else widget.rect().center()
+    # FreeCAD drops a press anywhere while the real pointer is over an empty part of a floating panel
+    QtGui.QCursor.setPos(widget.mapToGlobal(point))
     if double:
         QTest.mouseClick(widget, Qt.LeftButton, Qt.NoModifier, point)
         QTest.mouseDClick(widget, Qt.LeftButton, Qt.NoModifier, point)
