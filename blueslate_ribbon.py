@@ -15,9 +15,19 @@ IGNORED = ("Workbench", "Help")                # replaced by the tabs, or alread
 LAST = ("View", "Individual Views", "Structure", "Macro")
 DEFAULT_TABS = ("PartDesignWorkbench,SketcherWorkbench,PartWorkbench,AssemblyWorkbench,DraftWorkbench,"
                 "TechDrawWorkbench,BIMWorkbench,CAMWorkbench")
-ROW = 64                                       # height of a group's buttons
-COMPACT_ROW = 30                               # the same in compact mode, which has one row of small icons
+MEDIUM = 24                                    # FreeCAD's toolbar icon size that the other sizes are based on
 UNLIMITED = 16777215
+
+
+def sizes(toolbar=MEDIUM):
+    """Small icon, large icon, height of a group's buttons, and that height in compact mode, for a toolbar icon size."""
+    small, large = round(20 * toolbar / MEDIUM), round(28 * toolbar / MEDIUM)
+    return small, large, max(large + 36, 2 * small + 17), small + 10
+
+
+def toolbar_size():
+    """FreeCAD's Size of toolbar icons."""
+    return Gui.getMainWindow().iconSize().width()
 
 
 def clean(text):
@@ -36,19 +46,21 @@ def two_lines(text):
 class CommandButton(QtWidgets.QToolButton):
     """Mirrors a FreeCAD action, with its own label and size."""
 
-    def __init__(self, action, menu, large, parent=None):
+    def __init__(self, action, menu, large, parent=None, toolbar=MEDIUM):
         super().__init__(parent)
         self.action, self.large = action, large
         self.setObjectName("RibbonLarge" if large else "RibbonSmall")
         self.setAutoRaise(True)
         self.setFocusPolicy(Qt.NoFocus)
-        self.setIconSize(QtCore.QSize(28, 28) if large else QtCore.QSize(20, 20))
+        small_icon, large_icon, row, _ = sizes(toolbar)
+        icon = large_icon if large else small_icon
+        self.setIconSize(QtCore.QSize(icon, icon))
         self.setToolButtonStyle(Qt.ToolButtonTextUnderIcon if large else Qt.ToolButtonIconOnly)
         if menu:
             self.setMenu(menu)
             self.setPopupMode(QtWidgets.QToolButton.MenuButtonPopup)
         if large:
-            self.setFixedHeight(ROW)
+            self.setFixedHeight(row)
         self.clicked.connect(self.run)
         action.changed.connect(self.sync)
         self.sync()
@@ -100,7 +112,8 @@ class Group(QtWidgets.QFrame):
     def page(self, count):
         w = QtWidgets.QWidget(self)
         w.setObjectName("RibbonPage")
-        w.setFixedHeight(COMPACT_ROW if self.compact else ROW)
+        small_icon, large_icon, height, compact_height = sizes(toolbar_size())
+        w.setFixedHeight(compact_height if self.compact else height)
         row = QtWidgets.QHBoxLayout(w)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(1)
@@ -111,12 +124,12 @@ class Group(QtWidgets.QFrame):
             b.setIcon(self.entries[0][0].icon())
             if self.compact:
                 b.setObjectName("RibbonSmall")
-                b.setIconSize(QtCore.QSize(20, 20))
+                b.setIconSize(QtCore.QSize(small_icon, small_icon))
                 b.setToolTip(self.title)
             else:
                 b.setObjectName("RibbonLarge")
-                b.setFixedHeight(ROW)
-                b.setIconSize(QtCore.QSize(28, 28))
+                b.setFixedHeight(height)
+                b.setIconSize(QtCore.QSize(large_icon, large_icon))
                 b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
                 b.setText(two_lines(self.title))
             menu = QtWidgets.QMenu(b)
@@ -133,7 +146,7 @@ class Group(QtWidgets.QFrame):
         if count and len(self.entries) - count <= 1:
             count = len(self.entries)
         for action, menu in self.entries[:count]:
-            row.addWidget(CommandButton(action, menu, True, w))
+            row.addWidget(CommandButton(action, menu, True, w, toolbar_size()))
         rest = self.entries[count:]
         if rest:
             grid = QtWidgets.QGridLayout()
@@ -141,7 +154,7 @@ class Group(QtWidgets.QFrame):
             grid.setSpacing(1)
             half = len(rest) if self.compact else (len(rest) + 1) // 2
             for i, (action, menu) in enumerate(rest):
-                grid.addWidget(CommandButton(action, menu, False, w), i // half, i % half)
+                grid.addWidget(CommandButton(action, menu, False, w, toolbar_size()), i // half, i % half)
             row.addLayout(grid)
         return w
 
@@ -187,7 +200,8 @@ class Groups(QtWidgets.QWidget):
             if item.widget():
                 item.widget().hide()
                 item.widget().deleteLater()
-        self.setFixedHeight(COMPACT_ROW + 4 if _compact else ROW + 24)
+        height, compact_height = sizes(toolbar_size())[2:]
+        self.setFixedHeight(compact_height + 4 if _compact else height + 24)
         self.groups = [Group(t, e, self, _compact) for t, e in specs]
         for g in self.groups:
             self.row.addWidget(g)
@@ -317,6 +331,7 @@ class Ribbon(QtCore.QObject):
         self.timer = QtCore.QTimer(self, singleShot=True, interval=30)
         self.timer.timeout.connect(self.refresh)
         self.mw.workbenchActivated.connect(self.on_workbench)
+        self.mw.iconSizeChanged.connect(self.on_workbench)
 
     # switching on and off ---------------------------------------------------
     def set_active(self, on):
@@ -338,18 +353,21 @@ class Ribbon(QtCore.QObject):
 
     def set_document_tabs(self, side):
         mdi = self.mw.findChild(QtWidgets.QMdiArea)
-        if mdi:
-            mdi.setTabPosition(side)
+        if not mdi or mdi.tabPosition() == side:
+            return
+        # FreeCAD asks the tab bar itself for close buttons. Qt forgets that when it moves the tabs.
+        tabs = mdi.findChild(QtWidgets.QTabBar)
+        closable = bool(tabs) and tabs.tabsClosable()
+        mdi.setTabPosition(side)
+        if tabs:
+            tabs.setTabsClosable(closable)
 
     def place_document_tabs(self):
         """Above the view, unless a panel floating at the left or top would cover them."""
         covered = any(w.metaObject().className() == "Gui::OverlayTabWidget" and w.count()
                       and w.objectName() in ("OverlayLeft", "OverlayTop")
                       for w in self.mw.findChildren(QtWidgets.QTabWidget))
-        side = QtWidgets.QTabWidget.South if covered else QtWidgets.QTabWidget.North
-        mdi = self.mw.findChild(QtWidgets.QMdiArea)
-        if mdi and mdi.tabPosition() != side:
-            mdi.setTabPosition(side)
+        self.set_document_tabs(QtWidgets.QTabWidget.South if covered else QtWidgets.QTabWidget.North)
 
     def build(self):
         self.bar = QtWidgets.QToolBar("Ribbon", self.mw)
@@ -459,7 +477,7 @@ class Ribbon(QtCore.QObject):
         for key in QUICK:
             if key in shown:
                 for action, menu in self.entries(shown[key]):
-                    self.quick.addWidget(CommandButton(action, menu, False, self.bar))
+                    self.quick.addWidget(CommandButton(action, menu, False, self.bar, toolbar_size()))
         order = [k for k in shown if k not in QUICK + IGNORED + LAST] + [k for k in LAST if k in shown]
         specs = []
         for key in order:
