@@ -10,6 +10,20 @@ All notable changes to Blueslate are listed here. The format follows
 
 - Bodies, variable sets and spreadsheets stay in the feature tree when a drawing, a link, a shape binder or an
   expression uses them ([#16](https://github.com/bsmarcelo/blueslate/issues/16)).
+- The ribbon follows Size of toolbar icons in Preferences. The medium size looks as before
+  ([#24](https://github.com/bsmarcelo/blueslate/issues/24)).
+- Document tabs keep their close buttons while the ribbon is on, and after switching it off or choosing a FreeCAD theme
+  ([#17](https://github.com/bsmarcelo/blueslate/issues/17)).
+- Hide, Show, Suppress, Unsuppress and Appearance in the feature tree's menu apply to every selected row, not only the
+  one under the pointer ([#18](https://github.com/bsmarcelo/blueslate/issues/18)).
+- Switching the feature tree on or off no longer brings the Start page to the front
+  ([#19](https://github.com/bsmarcelo/blueslate/issues/19)).
+- Blueslate's entries in the View menu keep the same order at every start
+  ([#20](https://github.com/bsmarcelo/blueslate/issues/20)).
+- The rollback bar can be dropped in the empty space below the feature tree to roll to the end
+  ([#21](https://github.com/bsmarcelo/blueslate/issues/21)).
+- Tooltips and messages of the feature tree show names with `<` and `>` in full
+  ([#22](https://github.com/bsmarcelo/blueslate/issues/22)).
 - FreeCAD's own toolbars no longer flash under the ribbon when a workbench or a sketch opens
   ([#23](https://github.com/bsmarcelo/blueslate/issues/23)).
 
