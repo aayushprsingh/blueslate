@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Document tabs keep their close buttons while the ribbon is on, and after switching it off or choosing a FreeCAD theme
+  ([#17](https://github.com/bsmarcelo/blueslate/issues/17)).
+
 ## [0.0.9] - 2026-12-29
 
 ### Changed
