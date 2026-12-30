@@ -390,10 +390,17 @@ class FeatureTree(QtWidgets.QWidget):
         self.more.clicked.connect(self.more_menu)
         self.arrow = self.header_button("Arrow", "Collapse", checkable=True)
         self.arrow.toggled.connect(self.fold)
-        header = QtWidgets.QHBoxLayout()
+        self.count = QtWidgets.QLabel(self)
+        self.count.setObjectName("FeatureTreeCount")
+        self.count.hide()
+        self.header = QtWidgets.QWidget(self)
+        header = QtWidgets.QHBoxLayout(self.header)
+        header.setContentsMargins(0, 0, 0, 0)
         header.setSpacing(0)
         header.addWidget(self.tabs)
         header.addWidget(self.title)
+        header.addWidget(self.filter, 1000)
+        header.addWidget(self.count)
         header.addStretch(1)
         for b in (self.search, self.more, self.arrow):
             header.addWidget(b)
@@ -401,12 +408,11 @@ class FeatureTree(QtWidgets.QWidget):
         rows = QtWidgets.QVBoxLayout(first)
         rows.setContentsMargins(0, 0, 0, 0)
         rows.setSpacing(4)
-        rows.addWidget(self.filter)
         rows.addWidget(self.tree)
         self.pages.addWidget(first)
         self.tabs.currentChanged.connect(self.turn_page)
         self.properties = None                 # (widget, its former parent, its former place)
-        col.addLayout(header)
+        col.addWidget(self.header)
         col.addWidget(self.pages)
         self.eyes = Gui.getIcon("TreeItemVisible"), Gui.getIcon("TreeItemInvisible")
         self.folder = find_icon("folder", "Group")
@@ -444,6 +450,7 @@ class FeatureTree(QtWidgets.QWidget):
             self.arrow.setChecked(False)
             self.tabs.setCurrentIndex(0)
         self.filter.setVisible(on)
+        self.fit_header()
         if on:
             self.filter.setFocus()
         else:
@@ -468,8 +475,17 @@ class FeatureTree(QtWidgets.QWidget):
             page.widget().setFocus()           # FreeCAD passes clicks beside the header on only without the focus
 
     def fit_header(self):
-        """In a narrow panel the names matter more: search and the arrow move into the More menu."""
+        """The search field takes the place of the names.
+
+        In a narrow panel the names matter more: search and the arrow move into the More menu.
+        """
+        searching = self.search.isChecked()
         names = self.tabs if self.properties else self.title
+        self.tabs.setVisible(names is self.tabs and not searching)
+        self.title.setVisible(names is self.title and not searching)
+        self.count.setVisible(searching and bool(self.filter.text()))
+        # the tree stays in its place when the field replaces the names
+        self.header.setFixedHeight(max(26, self.tabs.sizeHint().height(), self.filter.sizeHint().height()))
         room = self.card.width() - 12 - names.sizeHint().width()
         for b in (self.search, self.arrow):
             b.setVisible(room >= 72)
@@ -550,8 +566,6 @@ class FeatureTree(QtWidgets.QWidget):
         inside.addWidget(w)
         self.pages.addWidget(self.page)
         w.show()
-        self.tabs.show()
-        self.title.hide()
         self.fit_header()
 
     def return_properties(self):
@@ -560,8 +574,6 @@ class FeatureTree(QtWidgets.QWidget):
         w, host, index, sizes = self.properties
         self.properties = None
         self.tabs.setCurrentIndex(0)
-        self.tabs.hide()
-        self.title.show()
         self.fit_header()
         if index is None:
             host.layout().addWidget(w, 0, 0)
@@ -724,9 +736,13 @@ class FeatureTree(QtWidgets.QWidget):
 
     def apply_filter(self, *_):
         text = self.filter.text().strip().lower()
+        found = set()                          # a body has two rows
 
         def visit(item, inherited):
-            hit = inherited or text in item.text(0).lower()
+            own = text in item.text(0).lower()
+            if own and item.data(0, KIND) not in ("doc", "folder", "bar"):
+                found.add((item.data(0, NAME), item.data(0, KIND) == "material"))
+            hit = inherited or own
             inherit = hit and item.data(0, KIND) not in ("doc", "body")
             inside = [visit(item.child(i), inherit) for i in range(item.childCount())]
             keep = (hit and item.data(0, KIND) != "bar") or any(inside)
@@ -739,6 +755,11 @@ class FeatureTree(QtWidgets.QWidget):
         if not text and getattr(self, "filtered", False):
             self.schedule()                    # restores what was expanded before
         self.filtered = bool(text)
+        self.count.setText(f"{len(found)}" if self.card.width() < 260 else f"{len(found)} found")
+        self.count.setToolTip(f"{len(found)} found")
+        self.count.setVisible(self.search.isChecked() and bool(text))
+        if text:
+            self.arrow.setChecked(False)
 
     # selection --------------------------------------------------------------
     def selection_to_freecad(self):

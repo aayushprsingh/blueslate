@@ -170,6 +170,7 @@ QToolButton#PanelButton:checked { background-color: @AccentBackgroundColor; bord
 /* Trees: connector lines, compact rows */
 QTreeWidget#FeatureTree { border: none; background-color: @PrimaryColor; show-decoration-selected: 0; }
 #FeatureTreePanel { background-color: transparent; }
+QLabel#FeatureTreeCount { padding: 0 6px; }
 QLabel#FeatureTreeTitle { font-weight: bold; padding: 4px 6px; }
 #FeatureTreeSearch, #FeatureTreeMore, #FeatureTreeArrow { background-color: transparent; border: none; border-radius: 6px; padding: 3px; }
 #FeatureTreeSearch:hover, #FeatureTreeMore:hover, #FeatureTreeArrow:hover { background-color: @GeneralBackgroundHoverColor; }

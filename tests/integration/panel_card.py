@@ -108,10 +108,11 @@ def main():
     # a tab opens a folded panel, and the names are whole
     tabs = mw().findChild(QtWidgets.QTabBar, "FeatureTreeTabs")
     if tabs.isVisible():
+        pages = mw().findChild(QtWidgets.QWidget, "FeatureTreePanel").findChild(QtWidgets.QStackedWidget)
         for i in (1, 0):
             fold()
             click(tabs, tabs.tabRect(i).center())
-            check(tabs.currentIndex() == i and tabs.parentWidget().findChild(QtWidgets.QStackedWidget).isVisible(),
+            check(tabs.currentIndex() == i and pages.isVisible(),
                   f"Tab {i} does not open the panel")
             check(tabs.width() >= tabs.sizeHint().width(), f"Names cut: {tabs.width()} < {tabs.sizeHint().width()}")
 
