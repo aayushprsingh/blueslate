@@ -17,8 +17,10 @@ NAME, KIND, KEY = Qt.UserRole, Qt.UserRole + 1, Qt.UserRole + 2   # object name,
 PLANES = (("XZ_Plane", "Front Plane"), ("XY_Plane", "Top Plane"), ("YZ_Plane", "Right Plane"), ("Origin", "Origin"))
 WATCHED = {"Label", "Group", "Tip", "Visibility", "Suppressed", "Profile", "ShapeMaterial", "Sections",
            "Spine", "Transformations", "FullyConstrained", "LinkedObject", "Base", "Tool", "Objects", "Shapes"}
-COLORS = {"Dark": dict(dim="#6b7382", error="#f06460", bar="#3a88ee", card="#272b34", edge="#3f4552"),
-          "Light": dict(dim="#8a94a3", error="#d63636", bar="#2678da", card="#fafbfc", edge="#d0d4dc")}
+COLORS = {"Dark": dict(dim="#6b7382", error="#f06460", bar="#3a88ee", card="#272b34", edge="#3f4552",
+                       soft="#2a466e"),
+          "Light": dict(dim="#8a94a3", error="#d63636", bar="#2678da", card="#fafbfc", edge="#d0d4dc",
+                        soft="#d6e6fa")}
 
 
 def find_icon(*names):
@@ -109,12 +111,37 @@ def roll_to(body, tip):
 
 
 class RowDelegate(QtWidgets.QStyledItemDelegate):
-    """Draws the rollback bar and keeps the other rows at an even height."""
+    """Draws the rollback bar, marks the selected rows and the one being edited, and keeps rows at an even height."""
+
+    def edited(self, index):
+        name = self.parent().editing
+        return bool(name) and index.siblingAtColumn(0).data(NAME) == name \
+            and index.siblingAtColumn(0).data(KIND) in ("step", "object")
+
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)
+        if self.edited(index):
+            option.state &= ~(QtWidgets.QStyle.State_MouseOver | QtWidgets.QStyle.State_Selected)   # it has its own
+            if index.column() == 0:
+                option.text += "  (editing)"   # only drawn, so that renaming and the filter don't see it
 
     def paint(self, painter, option, index):
-        if index.data(KIND) != "bar":
-            return super().paint(painter, option, index)
         view = self.parent()
+        if index.data(KIND) != "bar":
+            first, edited = index.column() == 0, self.edited(index)
+            strip = QtCore.QRectF(1, option.rect.top() + 1, view.viewport().width() - 2, option.rect.height() - 2)
+            painter.setRenderHint(QtGui.QPainter.Antialiasing)
+            painter.setPen(Qt.NoPen)
+            if first and edited:
+                painter.setBrush(QtGui.QColor(colors()["soft"]))
+                painter.drawRoundedRect(strip, 4, 4)
+            super().paint(painter, option, index)
+            if first and (edited or option.state & QtWidgets.QStyle.State_Selected):
+                strip.setWidth(3)
+                painter.setPen(Qt.NoPen)
+                painter.setBrush(QtGui.QColor(colors()["bar"]))
+                painter.drawRoundedRect(strip, 1.5, 1.5)
+            return
         y = option.rect.center().y()
         painter.fillRect(QtCore.QRect(6, y - 1, view.viewport().width() - 12, 3), QtGui.QColor(colors()["bar"]))
 
@@ -128,6 +155,7 @@ class Tree(QtWidgets.QTreeWidget):
     rolled = QtCore.Signal(str, str)           # body name, feature name
     moved = QtCore.Signal(str, str)            # feature name, name of the feature it goes behind
     toggled = QtCore.Signal()                  # Space was pressed
+    swept = QtCore.Signal(list, bool)          # names of the rows whose eyes the pointer passed, show or hide
 
     def __init__(self, parent):
         super().__init__(parent)
@@ -153,9 +181,13 @@ class Tree(QtWidgets.QTreeWidget):
         self.pressed = None                    # (feature name, position) until the drag begins
         self.feature = None                    # the row of the feature being dragged
         self.reasons = {}                      # feature name to go behind -> why not
+        self.editing = None                    # name of the object that is open for editing
+        self.eyes = None                       # icons for shown and hidden
+        self.eye = None                        # (feature name, whether to show it, y) after a press on an eye
+        self.passed = []                       # names of the rows passed since then
 
     def dragging(self):
-        return bool(self.drag or self.feature)
+        return bool(self.drag or self.feature or self.eye)
 
     # dragging the rollback bar, or a feature ----------------------------------
     def mousePressEvent(self, event):
@@ -164,7 +196,12 @@ class Tree(QtWidgets.QTreeWidget):
             if not Gui.Control.activeDialog():
                 self.drag, self.target = item, None
             return
-        self.pressed = None
+        self.pressed = self.eye = None
+        if event.button() == Qt.LeftButton and not event.modifiers() and self.has_eye(item) \
+                and self.columnAt(event.position().toPoint().x()) == 1:
+            obj = App.ActiveDocument and App.ActiveDocument.getObject(item.data(0, NAME))
+            if obj:
+                self.eye, self.passed = (obj.Name, not is_shown(obj), event.position().toPoint().y()), []
         if event.button() == Qt.LeftButton and not event.modifiers() and item and item.data(0, KIND) == "step" \
                 and self.columnAt(event.position().toPoint().x()) == 0 and blueslate_reorder.wanted():
             self.pressed = item.data(0, NAME), event.position().toPoint()
@@ -177,6 +214,8 @@ class Tree(QtWidgets.QTreeWidget):
             self.target = self.landing(item, pos)
             self.viewport().update()
             return
+        if self.eye and event.buttons() & Qt.LeftButton:
+            return self.sweep(pos)
         if self.pressed and event.buttons() & Qt.LeftButton:
             if self.feature or (pos - self.pressed[1]).manhattanLength() >= QtWidgets.QApplication.startDragDistance():
                 self.drag_feature(pos)
@@ -198,7 +237,12 @@ class Tree(QtWidgets.QTreeWidget):
             if target:                         # not inside the event, because the move recomputes and takes a while
                 QtCore.QTimer.singleShot(0, self, lambda: self.moved.emit(name, target[1]))
             return
-        self.pressed = None
+        eye, passed = self.eye, self.passed
+        self.pressed = self.eye = None
+        self.passed = []
+        if passed:                             # a click without a drag goes on to `clicked`
+            self.setState(QtWidgets.QAbstractItemView.NoState)
+            return self.swept.emit(passed, eye[1])
         super().mouseReleaseEvent(event)
 
     def event(self, event):
@@ -214,13 +258,43 @@ class Tree(QtWidgets.QTreeWidget):
     def keyPressEvent(self, event):
         if event.key() == Qt.Key_Escape and self.feature:
             return self.end_feature_drag()
+        if event.key() == Qt.Key_Escape and self.eye:
+            return self.end_sweep()
         if self.is_space(event):
             return self.toggled.emit()
         super().keyPressEvent(event)
 
     def focusOutEvent(self, event):
         self.end_feature_drag()
+        self.end_sweep()
         super().focusOutEvent(event)
+
+    # dragging over the eyes -----------------------------------------------------
+    @staticmethod
+    def has_eye(item):
+        return bool(item) and not item.icon(1).isNull()
+
+    def sweep(self, pos):
+        """Mark every eye between the last position and this one. The objects change on release, in one undo step."""
+        name, show, last = self.eye
+        low, high = sorted((last, pos.y()))
+        rows = []
+        for row in below(self.invisibleRootItem()):
+            rect = self.visualItemRect(row)
+            if self.has_eye(row) and rect.isValid() and rect.bottom() >= low and rect.top() <= high:
+                rows.append(row)
+        if not self.passed and all(row.data(0, NAME) == name for row in rows):
+            return                             # still on the first eye
+        for row in rows if pos.y() >= last else reversed(rows):
+            row.setIcon(1, self.eyes[0 if show else 1])
+            if row.data(0, NAME) not in self.passed:
+                self.passed.append(row.data(0, NAME))
+        self.eye = name, show, pos.y()
+
+    def end_sweep(self):
+        passed, self.eye, self.passed = self.passed, None, []
+        if passed:
+            self.swept.emit([], False)         # draws the eyes as they were
 
     def drag_feature(self, pos):
         """Show where the feature would go, or why it can't."""
@@ -390,10 +464,17 @@ class FeatureTree(QtWidgets.QWidget):
         self.more.clicked.connect(self.more_menu)
         self.arrow = self.header_button("Arrow", "Collapse", checkable=True)
         self.arrow.toggled.connect(self.fold)
-        header = QtWidgets.QHBoxLayout()
+        self.count = QtWidgets.QLabel(self)
+        self.count.setObjectName("FeatureTreeCount")
+        self.count.hide()
+        self.header = QtWidgets.QWidget(self)
+        header = QtWidgets.QHBoxLayout(self.header)
+        header.setContentsMargins(0, 0, 0, 0)
         header.setSpacing(0)
         header.addWidget(self.tabs)
         header.addWidget(self.title)
+        header.addWidget(self.filter, 1000)
+        header.addWidget(self.count)
         header.addStretch(1)
         for b in (self.search, self.more, self.arrow):
             header.addWidget(b)
@@ -401,14 +482,13 @@ class FeatureTree(QtWidgets.QWidget):
         rows = QtWidgets.QVBoxLayout(first)
         rows.setContentsMargins(0, 0, 0, 0)
         rows.setSpacing(4)
-        rows.addWidget(self.filter)
         rows.addWidget(self.tree)
         self.pages.addWidget(first)
         self.tabs.currentChanged.connect(self.turn_page)
         self.properties = None                 # (widget, its former parent, its former place)
-        col.addLayout(header)
+        col.addWidget(self.header)
         col.addWidget(self.pages)
-        self.eyes = Gui.getIcon("TreeItemVisible"), Gui.getIcon("TreeItemInvisible")
+        self.eyes = self.tree.eyes = Gui.getIcon("TreeItemVisible"), Gui.getIcon("TreeItemInvisible")
         self.folder = find_icon("folder", "Group")
         self.closed_docs = {}                  # document name -> {row key: expanded}
         self.doc_name = None
@@ -416,6 +496,7 @@ class FeatureTree(QtWidgets.QWidget):
         self.moving = False                    # a feature is being moved
         self.rebuild_timer = self.once(60, self.rebuild)
         self.select_timer = self.once(30, self.selection_from_freecad)
+        self.edit_timer = self.once(30, self.mark_edited)
         t = self.tree
         t.itemSelectionChanged.connect(self.selection_to_freecad)
         t.itemDoubleClicked.connect(self.edit)
@@ -427,6 +508,7 @@ class FeatureTree(QtWidgets.QWidget):
         t.rolled.connect(lambda body, name: self.roll(body, name))
         t.moved.connect(self.move)
         t.toggled.connect(self.toggle_selected)
+        t.swept.connect(self.show_swept)
 
     # the header ---------------------------------------------------------------
     def header_button(self, name, tip, checkable=False):
@@ -444,6 +526,7 @@ class FeatureTree(QtWidgets.QWidget):
             self.arrow.setChecked(False)
             self.tabs.setCurrentIndex(0)
         self.filter.setVisible(on)
+        self.fit_header()
         if on:
             self.filter.setFocus()
         else:
@@ -468,8 +551,17 @@ class FeatureTree(QtWidgets.QWidget):
             page.widget().setFocus()           # FreeCAD passes clicks beside the header on only without the focus
 
     def fit_header(self):
-        """In a narrow panel the names matter more: search and the arrow move into the More menu."""
+        """The search field takes the place of the names.
+
+        In a narrow panel the names matter more: search and the arrow move into the More menu.
+        """
+        searching = self.search.isChecked()
         names = self.tabs if self.properties else self.title
+        self.tabs.setVisible(names is self.tabs and not searching)
+        self.title.setVisible(names is self.title and not searching)
+        self.count.setVisible(searching and bool(self.filter.text()))
+        # the tree stays in its place when the field replaces the names
+        self.header.setFixedHeight(max(26, self.tabs.sizeHint().height(), self.filter.sizeHint().height()))
         room = self.card.width() - 12 - names.sizeHint().width()
         for b in (self.search, self.arrow):
             b.setVisible(room >= 72)
@@ -550,8 +642,6 @@ class FeatureTree(QtWidgets.QWidget):
         inside.addWidget(w)
         self.pages.addWidget(self.page)
         w.show()
-        self.tabs.show()
-        self.title.hide()
         self.fit_header()
 
     def return_properties(self):
@@ -560,8 +650,6 @@ class FeatureTree(QtWidgets.QWidget):
         w, host, index, sizes = self.properties
         self.properties = None
         self.tabs.setCurrentIndex(0)
-        self.tabs.hide()
-        self.title.show()
         self.fit_header()
         if index is None:
             host.layout().addWidget(w, 0, 0)
@@ -603,6 +691,7 @@ class FeatureTree(QtWidgets.QWidget):
             self.busy = False
             self.tree.setUpdatesEnabled(True)
         self.apply_filter()
+        self.mark_edited()
         self.tree.verticalScrollBar().setValue(scroll)
         self.selection_from_freecad()
 
@@ -724,9 +813,13 @@ class FeatureTree(QtWidgets.QWidget):
 
     def apply_filter(self, *_):
         text = self.filter.text().strip().lower()
+        found = set()                          # a body has two rows
 
         def visit(item, inherited):
-            hit = inherited or text in item.text(0).lower()
+            own = text in item.text(0).lower()
+            if own and item.data(0, KIND) not in ("doc", "folder", "bar"):
+                found.add((item.data(0, NAME), item.data(0, KIND) == "material"))
+            hit = inherited or own
             inherit = hit and item.data(0, KIND) not in ("doc", "body")
             inside = [visit(item.child(i), inherit) for i in range(item.childCount())]
             keep = (hit and item.data(0, KIND) != "bar") or any(inside)
@@ -739,6 +832,11 @@ class FeatureTree(QtWidgets.QWidget):
         if not text and getattr(self, "filtered", False):
             self.schedule()                    # restores what was expanded before
         self.filtered = bool(text)
+        self.count.setText(f"{len(found)}" if self.card.width() < 260 else f"{len(found)} found")
+        self.count.setToolTip(f"{len(found)} found")
+        self.count.setVisible(self.search.isChecked() and bool(text))
+        if text:
+            self.arrow.setChecked(False)
 
     # selection --------------------------------------------------------------
     def selection_to_freecad(self):
@@ -806,6 +904,28 @@ class FeatureTree(QtWidgets.QWidget):
         before = [(obj, is_shown(obj)) for obj in found.values() if obj]
         for obj, shown in before:
             self.set_shown([obj], not shown)
+
+    def show_swept(self, names, show):
+        """Show or hide all of them as one undo step."""
+        doc = self.doc()
+        found = [o for o in (doc.getObject(n) for n in names) if o] if doc else []
+        if found:
+            own = not doc.HasPendingTransaction    # an open tool or sketch has its own step
+            if own:
+                doc.openTransaction("Show features" if show else "Hide features")
+            self.set_shown(found, show)
+            if own:
+                doc.commitTransaction()
+        self.schedule()
+
+    def mark_edited(self):
+        """Look up what is open for editing. FreeCAD's signal comes before the document knows."""
+        try:
+            opened = Gui.ActiveDocument.getInEdit() if Gui.ActiveDocument else None
+            self.tree.editing = opened.Object.Name if opened else None
+        except (AttributeError, ReferenceError, RuntimeError):
+            self.tree.editing = None
+        self.tree.viewport().update()
 
     def edit(self, item, column=0):
         obj, kind = self.object(item), item.data(0, KIND)
@@ -955,8 +1075,19 @@ class Watcher:
     def clearSelection(self, *_): self.tree.select_timer.start()
 
 
+class EditWatcher:
+    """Listens to edit mode, which only FreeCAD's interface side reports."""
+
+    def __init__(self, tree):
+        self.tree = tree
+
+    def slotInEdit(self, view): self.tree.edit_timer.start()
+    def slotResetEdit(self, view): self.tree.edit_timer.start()
+
+
 _panel = None
 _watcher = None
+_edit_watcher = None
 
 
 def native_tree():
@@ -1016,7 +1147,7 @@ def install():
 
 def update():
     """Show the feature tree when it is wanted and a Blueslate theme is active."""
-    global _panel, _watcher
+    global _panel, _watcher, _edit_watcher
     theme = App.ParamGet("User parameter:BaseApp/Preferences/MainWindow").GetString("Theme", "")
     on = theme.startswith("Blueslate ") and PARAM.GetBool("FeatureTree", True)
     if _panel and lost():
@@ -1026,6 +1157,8 @@ def update():
             return
         _watcher = Watcher(_panel)
         App.addDocumentObserver(_watcher)
+        _edit_watcher = EditWatcher(_panel)
+        Gui.addDocumentObserver(_edit_watcher)
         Gui.Selection.addObserver(_watcher)
         _panel.schedule()
         rearrange()
@@ -1047,11 +1180,12 @@ def update():
 
 
 def forget():
-    global _panel, _watcher
+    global _panel, _watcher, _edit_watcher
     if _watcher:
         App.removeDocumentObserver(_watcher)
         Gui.Selection.removeObserver(_watcher)
-    _panel = _watcher = None
+        Gui.removeDocumentObserver(_edit_watcher)
+    _panel = _watcher = _edit_watcher = None
 
 
 def rearrange():

@@ -79,6 +79,7 @@ or forward.
 
 - `(-)` marks a sketch that is not fully constrained.
 - Double-click edits, `F2` renames, and the eye shows or hides.
+- Drag over several eyes to show or hide them together. `Escape` cancels.
 - The search icon filters the features by name. The arrow leaves only the header. In a narrow panel, both are in the
   "…" menu.
 - For FreeCAD's own tree, use the "…" menu or View > Blueslate > Feature Tree.

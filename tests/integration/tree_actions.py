@@ -78,7 +78,7 @@ def main():
 
     # filter
     click(mw().findChild(QtWidgets.QToolButton, "FeatureTreeSearch"))
-    field = next(f for f in tree.parentWidget().findChildren(QtWidgets.QLineEdit)
+    field = next(f for f in mw().findChildren(QtWidgets.QLineEdit)
                  if f.placeholderText() == "Filter")
     QTest.keyClicks(field, "bore")
     wait(300)
