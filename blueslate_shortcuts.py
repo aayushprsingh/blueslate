@@ -8,7 +8,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
-from blueslate_ribbon import ROW, CommandButton
+from blueslate_ribbon import CommandButton, sizes
 
 Qt = QtCore.Qt
 PARAM = App.ParamGet("User parameter:BaseApp/Preferences/Mod/Blueslate")
@@ -77,7 +77,7 @@ class BoxButton(CommandButton):
         super().__init__(action, None, True, box.frame)
         self.setObjectName("ShortcutButton")
         self.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed)
-        self.setFixedHeight(ROW + 10)          # room for two lines of text
+        self.setFixedHeight(sizes()[2] + 10)     # room for two lines of text
         number = QtWidgets.QLabel(digit, self)
         number.setObjectName("ShortcutNumber")
         number.setAttribute(Qt.WA_TransparentForMouseEvents)
