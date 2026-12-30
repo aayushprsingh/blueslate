@@ -3,6 +3,8 @@
 that uses them, and a rollback bar. It sits in the Model panel in place of FreeCAD's own tree,
 which is only hidden and comes back with one click.
 """
+import html
+
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
@@ -219,7 +221,9 @@ class Tree(QtWidgets.QTreeWidget):
         self.target = place if place and not reason else None
         self.viewport().setCursor(Qt.ClosedHandCursor if self.target or not place else Qt.ForbiddenCursor)
         if reason:
-            QtWidgets.QToolTip.showText(self.viewport().mapToGlobal(pos), reason, self.viewport())
+            # Qt would take a name such as <b>1</b> for HTML
+            text = f'<span style="white-space: pre">{html.escape(reason)}</span>'
+            QtWidgets.QToolTip.showText(self.viewport().mapToGlobal(pos), text, self.viewport())
         else:
             QtWidgets.QToolTip.hideText()
         self.viewport().update()
@@ -445,7 +449,7 @@ class FeatureTree(QtWidgets.QWidget):
         suppressed = bool(getattr(obj, "Suppressed", False))
         item = self.row(parent, label, obj.ViewObject.Icon if obj.ViewObject else None, obj.Name, kind,
                         expanded=expanded, dim=dim or suppressed)
-        tip = [f"<b>{obj.Label}</b> ({obj.Name})"]
+        tip = [f"<b>{html.escape(obj.Label)}</b> ({obj.Name})"]
         if label.startswith("(-) "):
             tip.append("Not fully constrained")
         if suppressed:
@@ -455,7 +459,7 @@ class FeatureTree(QtWidgets.QWidget):
         if "Invalid" in obj.State or "Error" in obj.State:
             item.setForeground(0, QtGui.QColor(colors()["error"]))
             item.setText(0, "⚠ " + label)
-            tip.append(obj.getStatusString())
+            tip.append(html.escape(obj.getStatusString()))
         item.setToolTip(0, "<br>".join(tip))
         if text is None:
             item.setFlags(item.flags() | Qt.ItemIsEditable)
@@ -664,6 +668,7 @@ class FeatureTree(QtWidgets.QWidget):
                                         f"{feature.Label} stays where it was.\n\n{reason}",
                                         QtWidgets.QMessageBox.Ok, Gui.getMainWindow())
             box.setObjectName("ReorderMessage")
+            box.setTextFormat(Qt.PlainText)    # names can look like HTML
             box.setAttribute(Qt.WA_DeleteOnClose)
             box.open()
 

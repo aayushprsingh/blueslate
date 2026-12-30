@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Tooltips and messages of the feature tree show names with `<` and `>` in full
+  ([#22](https://github.com/bsmarcelo/blueslate/issues/22)).
+
 ## [0.0.9] - 2026-12-29
 
 ### Changed
