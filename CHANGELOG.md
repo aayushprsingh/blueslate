@@ -10,6 +10,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 - Blueslate's entries in the View menu are now together in one submenu, View > Blueslate.
 
+### Fixed
+
+- Command search turns a switch, such as Shortcut Box, off and on again, and its tick in the menu follows
+  ([#42](https://github.com/bsmarcelo/blueslate/issues/42)).
+
 ## [0.0.11] - 2026-12-30
 
 ### Fixed

@@ -51,6 +51,7 @@ SCENARIOS = [
     scenario("folder[symlink]", theme=None, link=True, phases=2),
     scenario("folder_moved", script="folder", theme=None, phases=3, move="Blueslate-0.0.2", moved=True),
     scenario("ribbon"),
+    scenario("search_switch"),
     scenario("icon_size", layout="docked-combined"),
     scenario("document_tabs", layout="docked-combined"),
     scenario("view_menu", phases=3),

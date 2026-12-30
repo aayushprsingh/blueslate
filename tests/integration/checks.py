@@ -252,3 +252,18 @@ def dress(doc, name, chosen):
     fillet.Base, fillet.Radius = (base, [f"Edge{edge}"]), 1
     doc.recompute()
     return fillet
+
+
+def search(text, keys):
+    """Type into the command search, then press keys in its list."""
+    field = ribbon().findChild(QtWidgets.QLineEdit, "RibbonSearch")
+    QTest.keyClick(mw(), Qt.Key_K, Qt.ControlModifier)
+    wait_until(field.hasFocus, "Ctrl+K to focus the search field")
+    QTest.keyClicks(field, text)
+    popup = field.completer().popup()
+    wait_until(popup.isVisible, "the list of commands")
+    for key in keys:
+        QTest.keyClick(popup, key)
+        wait(100)
+    wait(1000)
+    check(not popup.isVisible() and field.text() == "", "The search did not close")
