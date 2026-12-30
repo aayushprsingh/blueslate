@@ -60,6 +60,7 @@ SCENARIOS = [
     scenario("tree_menu", layout="docked-combined"),
     *(scenario(f"tree_switch[{x}]", layout=x) for x in ("docked-separate", "docked-combined")),
     scenario("rollback_drop", layout="docked-combined"),
+    scenario("tree_tooltips", layout="docked-combined"),
     scenario("tree_actions", layout="floating-combined"),
     *(scenario(f"tree_layouts[{x}]", layout=x) for x in LAYOUTS),
     scenario("zoom_amount", layout="docked-combined"),
