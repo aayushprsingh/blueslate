@@ -6,6 +6,11 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- FreeCAD's own toolbars no longer flash under the ribbon when a workbench or a sketch opens
+  ([#23](https://github.com/bsmarcelo/blueslate/issues/23)).
+
 ## [0.0.9] - 2026-12-29
 
 ### Changed

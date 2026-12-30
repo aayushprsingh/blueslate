@@ -314,6 +314,7 @@ class Ribbon(QtCore.QObject):
         super().__init__(self.mw)
         self.bar = None
         self.watched = []
+        self.early = []                        # squeezed before `refresh` has seen them
         self.timer = QtCore.QTimer(self, singleShot=True, interval=30)
         self.timer.timeout.connect(self.refresh)
         self.mw.workbenchActivated.connect(self.on_workbench)
@@ -324,13 +325,14 @@ class Ribbon(QtCore.QObject):
             self.build()
             self.refresh()
         elif not on and self.bar:
-            for tb in self.watched:
+            self.mw.removeEventFilter(self)
+            for tb in self.watched + self.early:
                 try:
                     tb.removeEventFilter(self)
                     tb.setMaximumSize(UNLIMITED, UNLIMITED)
                 except RuntimeError:
                     pass
-            self.watched = []
+            self.watched, self.early = [], []
             self.mw.removeToolBar(self.bar)
             self.bar.deleteLater()
             self.bar = None
@@ -403,6 +405,7 @@ class Ribbon(QtCore.QObject):
         else:
             self.mw.addToolBar(Qt.TopToolBarArea, self.bar)
         self.bar.show()
+        self.mw.installEventFilter(self)
         self.place_document_tabs()
 
     # content ----------------------------------------------------------------
@@ -417,6 +420,16 @@ class Ribbon(QtCore.QObject):
             self.timer.start()
 
     def eventFilter(self, obj, event):
+        if obj is self.mw:
+            # A toolbar that FreeCAD just made. Squeeze it before it is drawn, or it flashes under the ribbon.
+            # Not at ChildAdded: its C++ object is still being built then.
+            if event.type() == QtCore.QEvent.ChildPolished and isinstance(event.child(), QtWidgets.QToolBar):
+                tb = event.child()
+                if tb is not self.bar and tb not in self.watched and tb not in self.early and not self.has_widgets(tb):
+                    self.early.append(tb)
+                    tb.setMaximumSize(0, 0)
+                    self.timer.start()
+            return False
         if event.type() in (QtCore.QEvent.ShowToParent, QtCore.QEvent.HideToParent,
                             QtCore.QEvent.ActionAdded, QtCore.QEvent.ActionRemoved):
             self.timer.start()
@@ -444,6 +457,13 @@ class Ribbon(QtCore.QObject):
         wb = Gui.activeWorkbench()
         name = getattr(wb, "MenuText", "")
         bars = self.native()
+        for tb in self.early:                  # the user keeps this one at another edge, or it floats
+            if tb not in bars:
+                try:
+                    tb.setMaximumSize(UNLIMITED, UNLIMITED)
+                except RuntimeError:
+                    pass
+        self.early = []
         for tb in bars:
             if tb not in self.watched:
                 tb.installEventFilter(self)
