@@ -52,6 +52,7 @@ SCENARIOS = [
     scenario("ribbon"),
     *(scenario(f"workbench_tabs[{wb}]", workbench=wb + "Workbench") for wb in ("CAM", "Sketcher", "PartDesign")),
     scenario("tree_structure"),
+    scenario("tree_references"),
     scenario("tree_actions", layout="floating-combined"),
     *(scenario(f"tree_layouts[{x}]", layout=x) for x in LAYOUTS),
     scenario("zoom_amount", layout="docked-combined"),
