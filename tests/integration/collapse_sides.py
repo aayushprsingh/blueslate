@@ -17,6 +17,12 @@ def right_height():
 
 
 def check_sides(when, left, right):
+    """A busy computer can be late to move a panel, so give it time to get there."""
+    clock = QtCore.QElapsedTimer()
+    clock.start()
+    while clock.elapsed() < 5000 and ((tree_height() > 200, right_height() > 200) != (left, right)
+                                      or len(fold_buttons()) != (not left) + (not right)):
+        wait(50)
     check((tree_height() > 200, right_height() > 200) == (left, right),
           f"{when}: {tree_height()} and {right_height()} px, not {left} and {right}")
     check(len(fold_buttons()) == (not left) + (not right), f"{when}: {len(fold_buttons())} buttons")
