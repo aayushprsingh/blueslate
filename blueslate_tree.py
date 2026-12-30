@@ -612,6 +612,11 @@ class FeatureTree(QtWidgets.QWidget):
             origin.Visibility = True
         obj.Visibility = show
 
+    def set_shown(self, objects, show):
+        for obj in objects:
+            if is_shown(obj) != show:
+                self.toggle_visibility(obj)
+
     def edit(self, item, column=0):
         obj, kind = self.object(item), item.data(0, KIND)
         if column == 1 or not obj or kind == "bar":
@@ -636,11 +641,18 @@ class FeatureTree(QtWidgets.QWidget):
         self.schedule()
 
     @staticmethod
-    def command(name, obj=None):
-        if obj:
+    def command(name, *objects):
+        if objects:
             Gui.Selection.clearSelection()
-            Gui.Selection.addSelection(obj)
+            for obj in objects:
+                Gui.Selection.addSelection(obj)
         Gui.runCommand(name)
+
+    def chosen(self, item):
+        """The objects a menu entry is for: the whole selection, if the row that was clicked is part of it."""
+        rows = self.tree.selectedItems() if item.isSelected() else [item]
+        found = {r.data(0, NAME): self.object(r) for r in rows if r.data(0, KIND) not in ("bar", "material")}
+        return [o for o in found.values() if o]
 
     def roll(self, body, name):
         doc = self.doc()
@@ -673,6 +685,7 @@ class FeatureTree(QtWidgets.QWidget):
         if not obj or item.data(0, KIND) == "bar":
             return
         kind = item.data(0, KIND)
+        chosen = self.chosen(item)
         m = QtWidgets.QMenu(self)
         if kind == "material":
             m.addAction("Edit Material", lambda: self.command("Std_SetMaterial", obj))
@@ -688,9 +701,10 @@ class FeatureTree(QtWidgets.QWidget):
             if sketch and kind == "step":
                 m.addAction("Edit Sketch", lambda: sketch.ViewObject.doubleClicked())
             m.addSeparator()
-            m.addAction("Hide" if is_shown(obj) else "Show", lambda: self.toggle_visibility(obj))
+            m.addAction("Hide" if is_shown(obj) else "Show", lambda: self.set_shown(chosen, not is_shown(obj)))
             if hasattr(obj, "Suppressed") and kind == "step":
-                m.addAction("Unsuppress" if obj.Suppressed else "Suppress", lambda: self.suppress(obj))
+                m.addAction("Unsuppress" if obj.Suppressed else "Suppress",
+                            lambda: self.suppress(chosen, not obj.Suppressed))
             if kind == "step":
                 body = next((b for b in obj.InList if is_a(b, "PartDesign::Body") and obj in b.Group), None)
                 if body:
@@ -705,7 +719,7 @@ class FeatureTree(QtWidgets.QWidget):
             m.addAction("Zoom to Selection", lambda: Gui.runCommand("Std_ViewFitSelection"))
             m.addAction("Normal To", lambda: Gui.runCommand("Std_AlignToSelection"))
             if kind != "plane":
-                m.addAction("Appearance", lambda: self.command("Std_SetAppearance", obj))
+                m.addAction("Appearance", lambda: self.command("Std_SetAppearance", *chosen))
                 m.addSeparator()
                 if item.flags() & Qt.ItemIsEditable:
                     m.addAction("Rename", lambda: self.tree.editItem(item, 0))
@@ -715,11 +729,14 @@ class FeatureTree(QtWidgets.QWidget):
         self.open_menu = m
 
     @staticmethod
-    def suppress(obj):
-        obj.Document.openTransaction("Suppress")
-        obj.Suppressed = not obj.Suppressed
-        obj.Document.recompute()
-        obj.Document.commitTransaction()
+    def suppress(objects, on):
+        doc = objects[0].Document
+        doc.openTransaction("Suppress")
+        for obj in objects:
+            if is_solid_step(obj) and hasattr(obj, "Suppressed"):
+                obj.Suppressed = on
+        doc.recompute()
+        doc.commitTransaction()
 
 
 class Watcher:
