@@ -59,6 +59,12 @@ def claimed(obj):
         return []
 
 
+def top_objects(doc):
+    """What no other object holds as a child, as in FreeCAD's tree. `RootObjects` also leaves out what is only used."""
+    held = {c.Name for o in doc.Objects for c in claimed(o) if c.Document is doc and c is not o}
+    return [o for o in doc.Objects if o.Name not in held]
+
+
 def colors():
     theme = App.ParamGet("User parameter:BaseApp/Preferences/MainWindow").GetString("Theme", "")
     return COLORS["Light" if theme.endswith("Light") else "Dark"]
@@ -472,7 +478,7 @@ class FeatureTree(QtWidgets.QWidget):
         font = root.font(0)
         font.setBold(True)
         root.setFont(0, font)
-        tops = [o for o in doc.RootObjects]
+        tops = top_objects(doc)
         bodies = [o for o in tops if is_a(o, "PartDesign::Body")]
         sheets = [o for o in tops if o.TypeId in ("App::VarSet", "Spreadsheet::Sheet")]
         if sheets:
