@@ -254,6 +254,10 @@ class WorkbenchTabs(QtWidgets.QTabBar):
             self.updateGeometry()
 
 
+# Groups whose entries are workbenches, which the search lists anyway, or files, macros and windows
+NOT_LISTED = ("Std_Workbench", "Std_RecentFiles", "Std_RecentMacros", "Std_WindowsMenu")
+
+
 class CommandSearch(QtWidgets.QLineEdit):
     """Finds and runs any loaded command, or opens a workbench."""
 
@@ -281,10 +285,11 @@ class CommandSearch(QtWidgets.QLineEdit):
 
     def reload(self):
         self.model.clear()
-        rows = []
+        rows, groups, listed = [], [], set()   # each row: (order in the list, text, key, enabled)
         for key, wb in Gui.listWorkbenches().items():
             if key != "NoneWorkbench":
-                rows.append(("Open workbench: " + getattr(wb, "MenuText", key), "wb:" + key, True))
+                text = "Open workbench: " + getattr(wb, "MenuText", key)
+                rows.append(((text.lower(), 0), text, "wb:" + key, True))
         for name in Gui.listCommands():
             try:
                 cmd = Gui.Command.get(name)
@@ -293,15 +298,24 @@ class CommandSearch(QtWidgets.QLineEdit):
                 actions = cmd.getAction()
                 text = clean(cmd.getInfo()["menuText"])
                 source = f"   ({name.split('_')[0]})"
-                if name == "Blueslate_CompactMode":
-                    # Running the group itself would always take its first choice.
-                    rows += [(f"{text}: {clean(a.text())}{source}", f"choice:{i}:{name}", a.isEnabled())
-                             for i, a in enumerate(actions)]
+                if text and len(actions) > 1:
+                    groups.append((name, text, source, actions))
                 elif text and actions:
-                    rows.append((text + source, "cmd:" + name, actions[0].isEnabled()))
+                    rows.append(((text.lower(), 0), text + source, "cmd:" + name, actions[0].isEnabled()))
+                    listed.add((text, source, actions[0].toolTip()))
             except Exception:
                 continue
-        for text, key, active in sorted(rows, key=lambda r: (not r[2], r[0].lower())):
+        # Running a group itself would always take its first entry, so list the entries instead. Leave out those that
+        # are listed as a command of their own. Different commands can share a name, but not the tooltip as well.
+        for name, text, source, actions in groups:
+            if name in NOT_LISTED:
+                continue
+            for i, action in enumerate(actions):
+                entry = clean(action.text())
+                if entry and action.isVisible() and (entry, source, action.toolTip()) not in listed:
+                    rows.append(((text.lower(), i), f"{text}: {entry}{source}", f"entry:{i}:{name}",
+                                 action.isEnabled()))
+        for _, text, key, active in sorted(rows, key=lambda r: (not r[3], r[0])):
             item = QtGui.QStandardItem(text)
             item.setData(key, Qt.UserRole)
             item.setEnabled(bool(active))
@@ -327,7 +341,7 @@ class CommandSearch(QtWidgets.QLineEdit):
         if kind == "wb":
             Gui.activateWorkbench(name)
             return
-        if kind == "choice":
+        if kind == "entry":
             index, name = name.split(":", 1)
             Gui.Command.get(name).getAction()[int(index)].trigger()
             return
