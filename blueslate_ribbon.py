@@ -292,8 +292,13 @@ class CommandSearch(QtWidgets.QLineEdit):
                 # command crashes FreeCAD 26.3.
                 actions = cmd.getAction()
                 text = clean(cmd.getInfo()["menuText"])
-                if text and actions:
-                    rows.append((f"{text}   ({name.split('_')[0]})", "cmd:" + name, actions[0].isEnabled()))
+                source = f"   ({name.split('_')[0]})"
+                if name == "Blueslate_CompactMode":
+                    # Running the group itself would always take its first choice.
+                    rows += [(f"{text}: {clean(a.text())}{source}", f"choice:{i}:{name}", a.isEnabled())
+                             for i, a in enumerate(actions)]
+                elif text and actions:
+                    rows.append((text + source, "cmd:" + name, actions[0].isEnabled()))
             except Exception:
                 continue
         for text, key, active in sorted(rows, key=lambda r: (not r[2], r[0].lower())):
@@ -321,6 +326,10 @@ class CommandSearch(QtWidgets.QLineEdit):
         kind, name = key.split(":", 1)
         if kind == "wb":
             Gui.activateWorkbench(name)
+            return
+        if kind == "choice":
+            index, name = name.split(":", 1)
+            Gui.Command.get(name).getAction()[int(index)].trigger()
             return
         # `runCommand` always tells a switch to turn off, and leaves its tick as it was. Click its action instead.
         actions = Gui.Command.get(name).getAction()
