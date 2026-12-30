@@ -18,6 +18,8 @@ All notable changes to Blueslate are listed here. The format follows
   one under the pointer ([#18](https://github.com/bsmarcelo/blueslate/issues/18)).
 - Switching the feature tree on or off no longer brings the Start page to the front
   ([#19](https://github.com/bsmarcelo/blueslate/issues/19)).
+- Blueslate's entries in the View menu keep the same order at every start
+  ([#20](https://github.com/bsmarcelo/blueslate/issues/20)).
 
 ## [0.0.9] - 2026-12-29
 

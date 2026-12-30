@@ -897,12 +897,6 @@ class ToggleFeatureTree:
         set_wanted(state)
 
 
-class MenuEntry:
-    def modifyMenuBar(self):
-        return [{"insert": "Blueslate_ToggleFeatureTree", "menuItem": "Std_DockViewMenu", "after": ""}]
-
-
 def register():
     Gui.addCommand("Blueslate_ToggleFeatureTree", ToggleFeatureTree())
-    Gui.addWorkbenchManipulator(MenuEntry())
     QtCore.QTimer.singleShot(0, update)

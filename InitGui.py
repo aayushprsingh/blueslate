@@ -20,6 +20,7 @@ def _blueslate_setup():
     import blueslate_compact
     import blueslate_cube
     import blueslate_selection
+    import blueslate_menu
 
     prefs = "User parameter:BaseApp/Preferences/"
     window = App.ParamGet(prefs + "MainWindow")
@@ -86,6 +87,7 @@ def _blueslate_setup():
     blueslate_compact.register()
     blueslate_cube.register()
     blueslate_selection.register()
+    blueslate_menu.register()
 
 
 _blueslate_setup()

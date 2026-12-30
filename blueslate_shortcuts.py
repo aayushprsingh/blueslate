@@ -299,11 +299,6 @@ class ToggleShortcutBox:
         update()
 
 
-class MenuEntry:
-    def modifyMenuBar(self):
-        return [{"insert": "Blueslate_ToggleShortcutBox", "menuItem": "Std_DockViewMenu", "after": ""}]
-
-
 _shortcuts = None
 
 
@@ -322,5 +317,4 @@ def update():
 
 def register():
     Gui.addCommand("Blueslate_ToggleShortcutBox", ToggleShortcutBox())
-    Gui.addWorkbenchManipulator(MenuEntry())
     QtCore.QTimer.singleShot(0, update)
