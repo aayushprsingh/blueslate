@@ -74,6 +74,9 @@ the build. Everything else is maintained by hand. Commit a change in `tools/` to
   just before that, but not after a crash, so also keep a list of the docked panels that you hid.
 - Beside the Start page, or without a document, FreeCAD hides floating panels itself unless they have the focus.
 - A panel floating at the right moves about 200 ms after a resize. Until then its place is wrong.
+- FreeCAD makes a floating panel solid when the pointer rests on it, and its empty parts then swallow clicks. Cut them
+  out with `setMask` on the `OverlayTabWidget`, and clear the mask when the panel hides.
+- FreeCAD's stylesheet makes everything in a floating panel see-through. A widget that must stay solid paints itself.
 - The actions of a command group are on the group's command. `getAction()` of its members is empty.
 - Part Design's commands are enabled whenever a document is open. They show an error dialog if the selection is outside
   the active body, so call `setActiveObject("pdbody", ...)` first.

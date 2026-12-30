@@ -11,6 +11,14 @@ All notable changes to Blueslate are listed here. The format follows
 - In a narrow window, side panels collapse into a button when they would leave less than 600 px for the model. Click the
   button to open and close them. Panels still open for tools, and come back when the window grows. Switch it off with
   Collapse Panels in View > Blueslate > Settings.
+- The feature tree has a collapse arrow that leaves only its header, and a More menu with Expand All, Collapse All,
+  FreeCAD's Own Tree and Settings. While the panel floats, clicks below the collapsed header reach the model.
+
+### Changed
+
+- A floating feature tree is a card with rounded corners and a solid background, so it stays readable over the model.
+- The filter of the feature tree opens with the search icon and closes with Escape. The button for FreeCAD's own tree
+  moved into the More menu.
 
 ### Fixed
 
