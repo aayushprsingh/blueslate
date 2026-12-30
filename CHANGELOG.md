@@ -6,6 +6,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.0.10] - 2026-12-29
+
 ### Fixed
 
 - Bodies, variable sets and spreadsheets stay in the feature tree when a drawing, a link, a shape binder or an
