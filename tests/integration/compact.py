@@ -65,10 +65,8 @@ def check_drag():
 
 
 def check_choices(doc):
-    menu = next(a.menu() for a in mw().menuBar().actions() if a.text() == "&View")
-    menu.aboutToShow.emit()
-    entry = next((a.menu() for a in menu.actions() if a.menu() and "Compact" in a.text()), None)
-    check(entry is not None, "Compact Mode is not a submenu of the View menu")
+    entry = menu_of(blueslate_menu(), "Compact Mode")
+    check(entry is not None, "Compact Mode is not a submenu of View > Blueslate")
     check([a.text() for a in entry.actions()] == ["Automatic", "Always", "Never"], "The menu has other choices")
     trigger("Std_ViewFitAll")
     choose_compact("Always")
