@@ -54,6 +54,7 @@ SCENARIOS = [
     scenario("icon_size", layout="docked-combined"),
     scenario("document_tabs", layout="docked-combined"),
     scenario("view_menu", phases=3),
+    scenario("toolbar_flash", layout="docked-combined"),
     *(scenario(f"workbench_tabs[{wb}]", workbench=wb + "Workbench") for wb in ("CAM", "Sketcher", "PartDesign")),
     scenario("tree_structure"),
     scenario("tree_references"),

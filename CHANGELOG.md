@@ -24,6 +24,8 @@ All notable changes to Blueslate are listed here. The format follows
   ([#21](https://github.com/bsmarcelo/blueslate/issues/21)).
 - Tooltips and messages of the feature tree show names with `<` and `>` in full
   ([#22](https://github.com/bsmarcelo/blueslate/issues/22)).
+- FreeCAD's own toolbars no longer flash under the ribbon when a workbench or a sketch opens
+  ([#23](https://github.com/bsmarcelo/blueslate/issues/23)).
 
 ## [0.0.9] - 2026-12-29
 
