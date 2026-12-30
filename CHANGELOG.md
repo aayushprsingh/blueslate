@@ -6,6 +6,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.0.11] - 2026-12-30
+
 ### Fixed
 
 - Every press of `Delete` in the feature tree works, not only every second one
