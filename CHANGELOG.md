@@ -8,6 +8,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ### Fixed
 
+- Bodies, variable sets and spreadsheets stay in the feature tree when a drawing, a link, a shape binder or an
+  expression uses them ([#16](https://github.com/bsmarcelo/blueslate/issues/16)).
 - Blueslate's entries in the View menu keep the same order at every start
   ([#20](https://github.com/bsmarcelo/blueslate/issues/20)).
 
