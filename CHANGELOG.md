@@ -8,6 +8,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ### Fixed
 
+- Bodies, variable sets and spreadsheets stay in the feature tree when a drawing, a link, a shape binder or an
+  expression uses them ([#16](https://github.com/bsmarcelo/blueslate/issues/16)).
 - FreeCAD's own toolbars no longer flash under the ribbon when a workbench or a sketch opens
   ([#23](https://github.com/bsmarcelo/blueslate/issues/23)).
 
