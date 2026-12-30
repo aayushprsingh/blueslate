@@ -6,6 +6,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.0.14] - 2026-12-30
+
 ### Added
 
 - All settings are on one page, View > Blueslate > Settings. The workbench tabs, and the key and commands of the shortcut
