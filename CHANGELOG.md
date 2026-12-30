@@ -8,6 +8,8 @@ All notable changes to Blueslate are listed here. The format follows
 
 ### Fixed
 
+- Bodies, variable sets and spreadsheets stay in the feature tree when a drawing, a link, a shape binder or an
+  expression uses them ([#16](https://github.com/bsmarcelo/blueslate/issues/16)).
 - The rollback bar can be dropped in the empty space below the feature tree to roll to the end
   ([#21](https://github.com/bsmarcelo/blueslate/issues/21)).
 
